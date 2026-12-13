@@ -1,0 +1,109 @@
+@model TopicDetailsPage
+@{
+  ViewData["Title"] = Model.Subject;
+  ViewData["GroupId"] = Model.Group.Id;
+  var pager = new PagerModel(Model.Posts.Page, Model.Posts.TotalPages, Model.Posts.TotalCount, "Details", new() { ["id"] = Model.Id.ToString() });
+}
+<nav class="topic-path" aria-label="目前位置">
+  <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-groupId="@Model.Group.Id" asp-fragment="topic-@Model.Id" data-topic-back="@Model.Group.Id"><i class="bi bi-arrow-left" aria-hidden="true"></i> 回主題列表</a>
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-action="Index" asp-route-groupId="@Model.Group.Id">@Model.Group.Name</a></li>
+    <li class="breadcrumb-item active" aria-current="page">主題內容</li>
+  </ol>
+</nav>
+<div class="page-header">
+  <h1 class="h4 mb-0 text-break">@if (Model.IsPinned)
+    {
+      <span class="badge badge-pinned fs-6 align-middle"><i class="bi bi-pin-angle-fill" aria-hidden="true"></i> 置頂</span>
+    } @Model.Subject</h1>
+  <div class="d-flex gap-2">
+    @if (Model.CanModerate)
+    {
+      <form asp-action="Pin" asp-route-id="@Model.Id" method="post">
+        <input type="hidden" name="pinned" value="@(Model.IsPinned ? "false" : "true")">
+        <button type="submit" class="btn btn-outline-secondary">@(Model.IsPinned ? "取消置頂" : "置頂")</button>
+      </form>
+      <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="刪除主題" data-confirm-message="將刪除主題「@Model.Subject」和其中全部 @Model.Posts.TotalCount 則帖子。檔案會保留，系統管理員可以還原。" data-confirm-button="刪除這個主題">
+        <button type="submit" class="btn btn-outline-danger">刪除主題</button>
+      </form>
+    }
+    @if (Model.CanPost)
+    {
+      <a class="btn btn-primary" href="#reply">回覆</a>
+    }
+  </div>
+</div>
+<partial name="_Pager" model="pager" />
+@foreach (var post in Model.Posts.Items)
+{
+  <article class="card mb-3 @(post.IsOpening ? "post-opening" : null)" id="post-@post.Id">
+    <header class="card-header d-flex flex-wrap align-items-center gap-2">
+      <span class="badge @(post.IsOpening ? "text-bg-primary" : "text-bg-light border")">@(post.IsOpening ? "主文" : $"#{post.Number}")</span>
+      <strong>@(post.Author ?? "（已移除的成員）")</strong>
+      <time class="text-secondary small" datetime="@post.CreatedAt.ToString("s")">@post.CreatedAt.ToString("yyyy-MM-dd HH:mm")</time>
+      <div class="ms-auto d-flex gap-1">
+        @if (Model.CanPost && post.Content.Length > 0)
+        {
+          <button type="button" class="btn btn-sm btn-link" data-quote="#content-@post.Id" data-quote-author="@(post.Author ?? "（已移除的成員）")" data-quote-number="@post.Number">引用回覆</button>
+        }
+        @if (Model.CanModerate && !post.IsOpening)
+        {
+          <form asp-action="DeletePost" asp-route-id="@post.Id" method="post" data-confirm="刪除帖子" data-confirm-message="將刪除 #@post.Number（@post.Author）這則帖子@(post.Attachments.Count > 0 ? $"和 {post.Attachments.Count} 個附件" : null)。檔案會保留，系統管理員可以還原。" data-confirm-button="刪除這則帖子">
+            <button type="submit" class="btn btn-sm btn-link text-danger">刪除</button>
+          </form>
+        }
+      </div>
+    </header>
+    <div class="card-body">
+      @if (post.Content.Length > 0)
+      {
+        <div class="post-content" id="content-@post.Id">@post.Content</div>
+      }
+      else if (post.Attachments.Count == 0)
+      {
+        <p class="text-secondary mb-0">（沒有內容）</p>
+      }
+      @if (post.Attachments.Count > 0)
+      {
+        <section class="attachments" aria-label="附件">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="h6 mb-0">附件 @post.Attachments.Count 個</h2>
+            @if (post.Attachments.Count > 1)
+            {
+              <a class="btn btn-sm btn-outline-secondary" asp-controller="Files" asp-action="Zip" asp-route-id="@post.Id"><i class="bi bi-file-zip" aria-hidden="true"></i> 全部下載（ZIP）</a>
+            }
+          </div>
+          <ul class="list-unstyled mb-0">
+            @foreach (var file in post.Attachments)
+            {
+              <li><i class="bi bi-paperclip" aria-hidden="true"></i> <a asp-controller="Files" asp-action="Download" asp-route-id="@file.Id">@file.FileName</a> <span class="text-secondary small">@Display.FileSize(file.FileSize)</span></li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </article>
+}
+<partial name="_Pager" model="pager" />
+<p><a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-groupId="@Model.Group.Id" asp-fragment="topic-@Model.Id" data-topic-back="@Model.Group.Id"><i class="bi bi-arrow-left" aria-hidden="true"></i> 回主題列表</a></p>
+@if (Model.CanPost)
+{
+  <section id="reply" class="card" aria-labelledby="replyTitle">
+    <form asp-action="Reply" method="post" class="card-body" data-compose data-warn-unsaved>
+      <h2 class="h5" id="replyTitle">回覆</h2>
+      <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+      <input type="hidden" asp-for="Reply.TopicId">
+      <div class="mb-3">
+        <label asp-for="Reply.Content" class="form-label"></label>
+        <textarea asp-for="Reply.Content" class="form-control" rows="6" data-reply-content></textarea>
+        <span asp-validation-for="Reply.Content" class="text-danger small"></span>
+      </div>
+      <partial name="_Uploader" model='new UploaderModel("Reply.AttachmentIds", Model.StagedFiles)' />
+      <button type="submit" class="btn btn-primary">送出回覆</button>
+    </form>
+  </section>
+}
+@section Scripts {
+  <script src="~/js/upload-queue.js"></script>
+  <script src="~/js/compose.js"></script>
+}

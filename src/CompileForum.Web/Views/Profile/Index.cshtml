@@ -1,0 +1,20 @@
+@model ProfilePage
+@{
+  ViewData["Title"] = "個人資料";
+}
+<div class="page-header">
+  <h1 class="h4 mb-0">個人資料</h1>
+  <a class="btn btn-outline-primary" asp-action="ChangePassword">修改密碼</a>
+</div>
+<form asp-action="Index" method="post" class="card" data-warn-unsaved>
+  <div class="card-body">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <dl class="row mb-4">
+      <dt class="col-sm-2">姓名</dt><dd class="col-sm-10">@Model.Name <span class="text-secondary small">（需要更改姓名時，請聯絡系統管理員）</span></dd>
+      <dt class="col-sm-2">登入帳號</dt><dd class="col-sm-10">@Model.UserName</dd>
+      <dt class="col-sm-2">所屬組別</dt><dd class="col-sm-10">@(Model.Groups.Count == 0 ? "（沒有）" : string.Join("、", Model.Groups))</dd>
+    </dl>
+    <partial name="_ProfileFields" for="Input" />
+    <button type="submit" class="btn btn-primary mt-4">儲存個人資料</button>
+  </div>
+</form>

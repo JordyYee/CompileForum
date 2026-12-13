@@ -1,0 +1,38 @@
+@model IReadOnlyList<GroupRow>
+@{
+  ViewData["Title"] = "組別管理";
+}
+<div class="page-header">
+  <h1 class="h4 mb-0">組別管理 <span class="text-secondary fs-6">@Model.Count 個</span></h1>
+  <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> 新增組別</a>
+</div>
+<input type="search" class="form-control mb-3 batch-group" placeholder="篩選組別或組長" aria-label="篩選組別或組長" data-filter-target="#groupRows">
+<div class="table-responsive card">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th scope="col">組別</th><th scope="col">組長</th><th scope="col">副組長</th><th scope="col" class="text-end">成員</th><th scope="col" class="text-end">主題</th><th scope="col">組長權限</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
+    <tbody id="groupRows">
+      @foreach (var group in Model)
+      {
+        <tr data-filter-text="@group.Name @group.Leader @group.DeputyLeader">
+          <td>@group.Name @if (group.IsArchived)
+            {
+              <span class="badge text-bg-secondary">封存</span>
+            }</td>
+          <td>@(group.Leader ?? "—")</td>
+          <td>@(group.DeputyLeader ?? "—")</td>
+          <td class="text-end">@group.MemberCount.ToString("N0")</td>
+          <td class="text-end">@group.TopicCount.ToString("N0")</td>
+          <td>@if (group.LeaderCanManageMembers)
+            {
+              <span class="badge text-bg-light border">增減成員</span>
+            }
+            @if (group.LeaderCanModerate)
+            {
+              <span class="badge text-bg-light border">置頂與刪除</span>
+            }</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@group.Id" aria-label="修改 @group.Name">修改</a></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

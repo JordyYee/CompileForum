@@ -1,0 +1,9 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SiteOptions> Site
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@ViewData["Title"] - @Site.Value.Name</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css">
+<link rel="stylesheet" href="~/css/site.css">

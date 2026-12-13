@@ -1,0 +1,25 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+publish/
+
+# 機密與本機設定（SECURITY_BOUNDARY.md 第 2.2 節）
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.Production.json
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.p12
+*.key
+*.pem
+
+# 上傳檔、信件暫存、日誌、DataProtection 金鑰、資料庫備份
+**/App_Data/
+logs/
+keys/
+*.bak

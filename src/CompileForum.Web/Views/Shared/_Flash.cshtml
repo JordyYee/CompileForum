@@ -1,0 +1,8 @@
+@if (TempData["Flash.Success"] is string success)
+{
+  <div class="alert alert-success d-flex gap-2" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><div>@success</div></div>
+}
+@if (TempData["Flash.Error"] is string error)
+{
+  <div class="alert alert-danger d-flex gap-2" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@error</div></div>
+}

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CompileForum.Migrator/CompileForum.Migrator.csproj" />
+    <Project Path="src/CompileForum.Web/CompileForum.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CompileForum.Tests/CompileForum.Tests.csproj" />
+  </Folder>
+</Solution>

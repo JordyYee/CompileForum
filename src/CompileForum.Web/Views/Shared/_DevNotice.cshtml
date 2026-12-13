@@ -1,0 +1,6 @@
+@using Microsoft.Extensions.Hosting
+@inject IHostEnvironment Env
+@if (Env.IsDevelopment())
+{
+  <p class="dev-notice"><i class="bi bi-info-circle" aria-hidden="true"></i> 測試環境：所有信件都不會寄出，只會存成檔案。</p>
+}

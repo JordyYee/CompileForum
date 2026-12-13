@@ -1,0 +1,61 @@
+@using Microsoft.AspNetCore.Antiforgery
+@using Microsoft.Extensions.Options
+@inject IAntiforgery Antiforgery
+@inject IAccessService AccessService
+@inject IOptions<SiteOptions> Site
+@{
+  var access = await AccessService.GetAsync();
+}
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <partial name="_Head" />
+  <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken">
+</head>
+<body>
+  <a class="visually-hidden-focusable skip-link" href="#main">跳到主要內容</a>
+  <header class="navbar navbar-dark site-header sticky-top">
+    <div class="container-fluid">
+      <button class="btn btn-link text-white d-lg-none p-1 me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar">
+        <i class="bi bi-list fs-4" aria-hidden="true"></i><span class="visually-hidden">開啟選單</span>
+      </button>
+      <a class="navbar-brand me-auto" asp-controller="Home" asp-action="Index">@Site.Value.Name</a>
+      <div class="dropdown">
+        <button class="btn btn-link text-white text-decoration-none dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-person-circle" aria-hidden="true"></i> @(access?.Name ?? "帳號")
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index">個人資料</a></li>
+          <li><a class="dropdown-item" asp-controller="Profile" asp-action="ChangePassword">修改密碼</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+              <button type="submit" class="dropdown-item">登出</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </header>
+  <div class="site-body">
+    <nav id="sidebar" class="offcanvas-lg offcanvas-start site-sidebar" tabindex="-1" aria-label="主選單">
+      <div class="offcanvas-header d-lg-none">
+        <span class="fw-semibold">選單</span>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="關閉選單"></button>
+      </div>
+      <div class="offcanvas-body d-block p-2">
+        <vc:forum-nav></vc:forum-nav>
+      </div>
+    </nav>
+    <main id="main" class="site-main" tabindex="-1">
+      <partial name="_DevNotice" />
+      <partial name="_Flash" />
+      @RenderBody()
+    </main>
+  </div>
+  <partial name="_ConfirmModal" />
+  <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="~/js/site.js"></script>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

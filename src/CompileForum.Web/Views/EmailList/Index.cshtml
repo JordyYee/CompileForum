@@ -1,0 +1,19 @@
+@model EmailListPage
+@{
+  ViewData["Title"] = "信箱清單";
+  var names = string.Join("; ", Model.Emails.Select(e => $"{e.Name.Replace("\"", "").Replace("<", "").Replace(">", "")} <{e.Email}>"));
+}
+<div class="page-header">
+  <h1 class="h4 mb-0">信箱清單</h1>
+  <partial name="_GroupPicker" model="new GroupPickerModel(Model.Groups, Model.Group.Id)" />
+</div>
+<div class="alert alert-warning">這是成員的個人資料，請只用於編譯組的聯絡。寄信給多人時，請放在「密件副本」。查看紀錄會保留。</div>
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex align-items-center mb-2">
+      <label for="emails" class="form-label mb-0 me-auto">「@Model.Group.Name」共 @Model.Emails.Count 個信箱</label>
+      <button type="button" class="btn btn-primary" data-copy="#emails" @(Model.Emails.Count == 0 ? "disabled" : null)>複製全部</button>
+    </div>
+    <textarea id="emails" class="form-control email-list" rows="14" readonly>@names</textarea>
+  </div>
+</div>

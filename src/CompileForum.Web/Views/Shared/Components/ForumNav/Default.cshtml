@@ -1,0 +1,48 @@
+@model UserAccess
+@{
+  var controller = (string?)ViewContext.RouteData.Values["controller"];
+  var currentGroupId = ViewData["GroupId"] as int?;
+  string? Active(string name) => controller == name ? "active" : null;
+  string? Current(string name) => controller == name ? "page" : null;
+}
+<a class="nav-link @Active("Batch")" aria-current="@Current("Batch")" asp-controller="Batch" asp-action="Index" asp-route-groupId="@currentGroupId">
+  <i class="bi bi-files" aria-hidden="true"></i> 批次上傳
+</a>
+
+<h2 class="sidebar-heading">組別討論區</h2>
+@if (Model.Groups.Count > 12)
+{
+  <input type="search" class="form-control form-control-sm mb-2" placeholder="篩選組別" aria-label="篩選組別" data-filter-target="#groupNav">
+}
+<ul class="nav flex-column group-nav" id="groupNav">
+  @foreach (var group in Model.Groups)
+  {
+    var isCurrent = group.Id == currentGroupId;
+    <li data-filter-text="@group.Name">
+      <a class="nav-link @(isCurrent ? "active" : null)" aria-current="@(isCurrent ? "page" : null)" asp-controller="Topics" asp-action="Index" asp-route-groupId="@group.Id">
+        @group.Name@if (group.IsArchived)
+        {
+          <span class="badge text-bg-secondary ms-1">封存</span>
+        }
+      </a>
+    </li>
+  }
+</ul>
+
+@if (Model.MemberGroups.Any())
+{
+  <h2 class="sidebar-heading">成員</h2>
+  <a class="nav-link @Active("Members")" aria-current="@Current("Members")" asp-controller="Members" asp-action="Index"><i class="bi bi-people" aria-hidden="true"></i> 成員清單</a>
+  @if (Model.IsAdmin || Model.ManageableGroups.Any())
+  {
+    <a class="nav-link @Active("MemberAdjust")" aria-current="@Current("MemberAdjust")" asp-controller="MemberAdjust" asp-action="Index"><i class="bi bi-person-plus" aria-hidden="true"></i> 成員調整</a>
+    <a class="nav-link @Active("Invitations")" aria-current="@Current("Invitations")" asp-controller="Invitations" asp-action="Index"><i class="bi bi-envelope" aria-hidden="true"></i> 未報到成員</a>
+  }
+  <a class="nav-link @Active("EmailList")" aria-current="@Current("EmailList")" asp-controller="EmailList" asp-action="Index"><i class="bi bi-at" aria-hidden="true"></i> 信箱清單</a>
+}
+@if (Model.IsAdmin)
+{
+  <h2 class="sidebar-heading">系統管理</h2>
+  <a class="nav-link @Active("GroupAdmin")" aria-current="@Current("GroupAdmin")" asp-controller="GroupAdmin" asp-action="Index"><i class="bi bi-diagram-3" aria-hidden="true"></i> 組別管理</a>
+  <a class="nav-link @Active("Trash")" aria-current="@Current("Trash")" asp-controller="Trash" asp-action="Index"><i class="bi bi-trash" aria-hidden="true"></i> 已刪除項目</a>
+}

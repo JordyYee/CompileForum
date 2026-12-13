@@ -1,0 +1,23 @@
+@model MemberEditInput
+@{
+  ViewData["Title"] = "修改成員資料";
+}
+<h1 class="h4">修改成員資料</h1>
+<form asp-action="Edit" method="post" class="card" data-warn-unsaved>
+  <div class="card-body">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <input type="hidden" asp-for="Id">
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label asp-for="Name" class="form-label"></label> <span class="text-danger small">必填</span>
+        <input asp-for="Name" class="form-control" required>
+        <span asp-validation-for="Name" class="text-danger small"></span>
+      </div>
+    </div>
+    <partial name="_ProfileFields" model="Model" />
+    <div class="mt-4">
+      <button type="submit" class="btn btn-primary">儲存成員資料</button>
+      <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">取消</a>
+    </div>
+  </div>
+</form>

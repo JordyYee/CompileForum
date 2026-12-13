@@ -1,0 +1,11 @@
+@model GroupPickerModel
+<form method="get" class="d-flex align-items-center gap-2">
+  <label for="groupPicker" class="text-nowrap">組別</label>
+  <select id="groupPicker" name="groupId" class="form-select" data-auto-submit>
+    @foreach (var group in Model.Groups)
+    {
+      <option value="@group.Id" selected="@(group.Id == Model.SelectedId)">@group.Name</option>
+    }
+  </select>
+  <noscript><button type="submit" class="btn btn-outline-secondary">查看</button></noscript>
+</form>

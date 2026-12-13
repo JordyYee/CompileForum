@@ -1,0 +1,16 @@
+@model bool
+@{
+  ViewData["Title"] = "連結無法使用";
+}
+<div class="card public-card">
+  <div class="card-body p-4">
+    <h1 class="h4">連結無法使用</h1>
+    <p>這個連結已經用過或超過期限。</p>
+    @if (Model)
+    {
+      <p>還沒有帳號的新成員，請聯絡您的組長重新寄送邀請信。已經有帳號的成員，請使用「忘記帳號或密碼」。</p>
+    }
+    <a class="btn btn-primary" asp-action="ForgotPassword">忘記帳號或密碼</a>
+    <a class="btn btn-outline-secondary" asp-action="Login">回到登入</a>
+  </div>
+</div>

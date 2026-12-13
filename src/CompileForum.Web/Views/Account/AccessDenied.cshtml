@@ -1,0 +1,14 @@
+@{
+  ViewData["Title"] = "沒有權限";
+}
+<div class="card public-card">
+  <div class="card-body p-4">
+    <h1 class="h4">沒有權限</h1>
+    <p>您的帳號不能使用這個頁面。如果帳號已停權，或您認為應該有權限，請聯絡您的組長。</p>
+    <a class="btn btn-outline-primary" asp-controller="Home" asp-action="Index">回到首頁</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+      <form asp-action="Logout" method="post" class="d-inline"><button type="submit" class="btn btn-outline-secondary">登出</button></form>
+    }
+  </div>
+</div>

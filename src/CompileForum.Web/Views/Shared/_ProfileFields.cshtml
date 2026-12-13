@@ -1,0 +1,48 @@
+@model ProfileInput
+@* 個人資料頁與成員資料修改頁共用 *@
+<div class="row g-3">
+  <div class="col-md-6">
+    <label asp-for="Honorific" class="form-label"></label>
+    <input asp-for="Honorific" class="form-control" list="honorificOptions">
+    <span asp-validation-for="Honorific" class="text-danger small"></span>
+  </div>
+  <div class="col-md-6">
+    <label asp-for="MemberNo" class="form-label"></label>
+    <input asp-for="MemberNo" class="form-control" inputmode="numeric">
+    <span asp-validation-for="MemberNo" class="text-danger small"></span>
+  </div>
+  <div class="col-md-6">
+    <label asp-for="Email" class="form-label"></label> <span class="text-danger small">必填</span>
+    <input asp-for="Email" class="form-control" required autocomplete="email">
+    <span asp-validation-for="Email" class="text-danger small"></span>
+  </div>
+  <div class="col-md-6">
+    <label asp-for="Email2" class="form-label"></label>
+    <input asp-for="Email2" class="form-control" autocomplete="off">
+    <span asp-validation-for="Email2" class="text-danger small"></span>
+  </div>
+  <div class="col-md-6">
+    <label asp-for="ClassName" class="form-label"></label>
+    <input asp-for="ClassName" class="form-control" list="classNameOptions">
+    <span asp-validation-for="ClassName" class="text-danger small"></span>
+  </div>
+  <div class="col-md-6">
+    <label asp-for="Teacher" class="form-label"></label>
+    <input asp-for="Teacher" class="form-control">
+    <span asp-validation-for="Teacher" class="text-danger small"></span>
+  </div>
+  <div class="col-md-6">
+    <label asp-for="ClassTime" class="form-label"></label>
+    <input asp-for="ClassTime" class="form-control" list="classTimeOptions">
+    <span asp-validation-for="ClassTime" class="text-danger small"></span>
+  </div>
+  <div class="col-md-6">
+    <label asp-for="ClassRoom" class="form-label"></label>
+    <input asp-for="ClassRoom" class="form-control" list="classRoomOptions">
+    <span asp-validation-for="ClassRoom" class="text-danger small"></span>
+  </div>
+</div>
+<datalist id="honorificOptions">@foreach (var o in MemberOptions.Honorifics) { <option value="@o"></option> }</datalist>
+<datalist id="classNameOptions">@foreach (var o in MemberOptions.ClassNames) { <option value="@o"></option> }</datalist>
+<datalist id="classTimeOptions">@foreach (var o in MemberOptions.ClassTimes) { <option value="@o"></option> }</datalist>
+<datalist id="classRoomOptions">@foreach (var o in MemberOptions.ClassRooms) { <option value="@o"></option> }</datalist>

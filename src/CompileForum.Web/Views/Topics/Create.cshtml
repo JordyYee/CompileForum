@@ -1,0 +1,36 @@
+@model CreateTopicPage
+@{
+  ViewData["Title"] = "發新主題";
+  ViewData["GroupId"] = Model.Group.Id;
+}
+<nav aria-label="目前位置">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-action="Index" asp-route-groupId="@Model.Group.Id">@Model.Group.Name</a></li>
+    <li class="breadcrumb-item active" aria-current="page">發新主題</li>
+  </ol>
+</nav>
+<h1 class="h4 mb-3">發新主題</h1>
+<form asp-action="Create" method="post" class="card" data-compose data-warn-unsaved>
+  <div class="card-body">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <input type="hidden" asp-for="Input.GroupId">
+    <div class="mb-3">
+      <label asp-for="Input.Subject" class="form-label"></label> <span class="text-danger small">必填</span>
+      <input asp-for="Input.Subject" class="form-control" required aria-describedby="subjectHelp">
+      <div id="subjectHelp" class="form-text">經文主題請用「經號＋經名＋卷號」，例如 T0310大寶積經042，批次上傳才能自動對應。</div>
+      <span asp-validation-for="Input.Subject" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+      <label asp-for="Input.Content" class="form-label"></label>
+      <textarea asp-for="Input.Content" class="form-control" rows="8"></textarea>
+      <span asp-validation-for="Input.Content" class="text-danger small"></span>
+    </div>
+    <partial name="_Uploader" model='new UploaderModel("Input.AttachmentIds", Model.StagedFiles)' />
+    <button type="submit" class="btn btn-primary">送出主題</button>
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-route-groupId="@Model.Group.Id">取消</a>
+  </div>
+</form>
+@section Scripts {
+  <script src="~/js/upload-queue.js"></script>
+  <script src="~/js/compose.js"></script>
+}

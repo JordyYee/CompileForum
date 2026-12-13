@@ -1,0 +1,85 @@
+@model TopicListPage
+@{
+  ViewData["Title"] = Model.Group.Name;
+  ViewData["GroupId"] = Model.Group.Id;
+  var routeValues = new Dictionary<string, string?> { ["groupId"] = Model.Group.Id.ToString(), ["q"] = Model.Search, ["sort"] = Model.Sort };
+  var pager = new PagerModel(Model.Topics.Page, Model.Topics.TotalPages, Model.Topics.TotalCount, "Index", routeValues);
+  var columns = new[] { ("subject", "主題", ""), ("author", "發起人", "text-nowrap"), ("replies", "回覆", "text-end text-nowrap"), ("replier", "最後回覆", "text-nowrap"), ("time", "最後更新", "text-nowrap") };
+}
+<div class="page-header">
+  <h1 class="h4 mb-0">@Model.Group.Name@if (Model.Group.IsArchived)
+    {
+      <span class="badge text-bg-secondary ms-2 fs-6">封存</span>
+    }</h1>
+  @if (Model.CanPost)
+  {
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-primary" asp-controller="Batch" asp-action="Index" asp-route-groupId="@Model.Group.Id"><i class="bi bi-files" aria-hidden="true"></i> 批次上傳</a>
+      <a class="btn btn-primary" asp-action="Create" asp-route-groupId="@Model.Group.Id"><i class="bi bi-plus-lg" aria-hidden="true"></i> 發新主題</a>
+    </div>
+  }
+</div>
+<form asp-action="Index" method="get" class="row g-2 mb-3" role="search">
+  <input type="hidden" name="groupId" value="@Model.Group.Id">
+  <input type="hidden" name="sort" value="@Model.Sort">
+  <div class="col-sm-8 col-md-6 col-xl-4">
+    <label for="q" class="visually-hidden">搜尋主題</label>
+    <input type="search" id="q" name="q" value="@Model.Search" class="form-control" maxlength="100" placeholder="搜尋主題，多個關鍵字以空白分隔">
+  </div>
+  <div class="col-auto"><button type="submit" class="btn btn-outline-secondary">搜尋</button></div>
+  @if (Model.Search is not null)
+  {
+    <div class="col-auto"><a class="btn btn-link" asp-action="Index" asp-route-groupId="@Model.Group.Id">清除搜尋</a></div>
+  }
+</form>
+@if (Model.Topics.Items.Count == 0)
+{
+  <div class="empty-state">
+    <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+    <p class="mb-0">@(Model.Search is null ? "這個組別還沒有主題。" : $"找不到符合「{Model.Search}」的主題，請換一個關鍵字。")</p>
+  </div>
+}
+else
+{
+  <div class="table-responsive card">
+    <table class="table table-hover align-middle mb-0 topic-table" data-topic-list="@Model.Group.Id">
+      <caption class="visually-hidden">@Model.Group.Name 的主題列表，目前依「@columns.First(c => c.Item1 == Model.Sort).Item2」排序</caption>
+      <thead>
+        <tr>
+          @foreach (var (key, label, css) in columns)
+          {
+            <th scope="col" class="@css" aria-sort="@(key == Model.Sort ? (key is "time" or "replies" ? "descending" : "ascending") : null)">
+              <a class="sort-link" asp-action="Index" asp-route-groupId="@Model.Group.Id" asp-route-q="@Model.Search" asp-route-sort="@key">@label@if (key == Model.Sort)
+                {
+                  <i class="bi @(key is "time" or "replies" ? "bi-caret-down-fill" : "bi-caret-up-fill") ms-1" aria-hidden="true"></i>
+                }</a>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var topic in Model.Topics.Items)
+        {
+          <tr id="topic-@topic.Id" class="@(topic.IsUnread ? "is-unread" : null)">
+            <td class="topic-subject">
+              @if (topic.IsPinned)
+              {
+                <span class="badge badge-pinned"><i class="bi bi-pin-angle-fill" aria-hidden="true"></i> 置頂</span>
+              }
+              @if (topic.IsUnread)
+              {
+                <span class="badge badge-unread">未讀</span>
+              }
+              <a asp-action="Details" asp-route-id="@topic.Id">@topic.Subject</a>
+            </td>
+            <td class="text-nowrap">@(topic.Author ?? "（已移除的成員）")</td>
+            <td class="text-end">@topic.ReplyCount.ToString("N0")</td>
+            <td class="text-nowrap">@(topic.LastReplier ?? (topic.ReplyCount == 0 ? "—" : "（已移除的成員）"))</td>
+            <td class="text-nowrap">@topic.LastPostAt.ToString("yyyy-MM-dd HH:mm")</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <partial name="_Pager" model="pager" />
+}

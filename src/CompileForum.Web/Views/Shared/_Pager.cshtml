@@ -1,0 +1,25 @@
+@model PagerModel
+@{
+  var start = Math.Max(1, Math.Min(Model.Page - 2, Model.TotalPages - 4));
+  var end = Math.Min(Model.TotalPages, start + 4);
+}
+@if (Model.TotalPages > 1)
+{
+  <nav class="d-flex flex-wrap align-items-center gap-3 my-3" aria-label="分頁">
+    <ul class="pagination mb-0">
+      <li class="page-item @(Model.Page == 1 ? "disabled" : null)">
+        <a class="page-link" asp-action="@Model.Action" asp-all-route-data="Model.RouteValues" asp-route-page="1">第一頁</a>
+      </li>
+      @for (var i = start; i <= end; i++)
+      {
+        <li class="page-item @(i == Model.Page ? "active" : null)">
+          <a class="page-link" asp-action="@Model.Action" asp-all-route-data="Model.RouteValues" asp-route-page="@i" aria-label="第 @i 頁" aria-current="@(i == Model.Page ? "page" : null)">@i</a>
+        </li>
+      }
+      <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : null)">
+        <a class="page-link" asp-action="@Model.Action" asp-all-route-data="Model.RouteValues" asp-route-page="@Model.TotalPages">最後一頁</a>
+      </li>
+    </ul>
+    <span class="text-secondary small">第 @Model.Page / @Model.TotalPages 頁，共 @Model.TotalCount.ToString("N0") 筆</span>
+  </nav>
+}

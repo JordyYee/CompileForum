@@ -1,0 +1,123 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<FileStorageOptions> Files
+@model BatchPage
+@{
+  ViewData["Title"] = "批次上傳";
+  ViewData["GroupId"] = Model.SelectedGroupId;
+  var options = Files.Value;
+  var accept = string.Join(',', options.AllowedExtensions);
+}
+<h1 class="h4">批次上傳</h1>
+<p class="text-secondary">選好組別後把整批檔案拖進來，系統會依檔名的經號和卷號找出主題。請檢查對應結果，再一次送出。</p>
+<div id="batch" data-max-size-mb="@options.MaxFileSizeMb" data-max-files="@options.MaxFilesPerSubmit" data-extensions="@accept"
+     data-match-url="@Url.Action("Match")" data-topics-url="@Url.Action("Topics")" data-submit-url="@Url.Action("Submit")">
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="mb-3">
+        <label for="batchGroup" class="form-label">1. 選擇組別</label>
+        <select id="batchGroup" class="form-select batch-group">
+          <option value="">請選擇組別</option>
+          @foreach (var group in Model.Groups)
+          {
+            <option value="@group.Id" selected="@(group.Id == Model.SelectedGroupId)">@group.Name</option>
+          }
+        </select>
+      </div>
+      <span class="form-label d-block" id="batchFilesLabel">2. 加入檔案</span>
+      <div class="drop-zone" data-drop-zone>
+        <i class="bi bi-cloud-arrow-up fs-3" aria-hidden="true"></i>
+        <div>
+          把檔案拖到這裡，或
+          <label class="btn btn-outline-primary btn-sm ms-1">
+            選擇檔案<input type="file" multiple class="visually-hidden" accept="@accept" data-file-input aria-labelledby="batchFilesLabel">
+          </label>
+        </div>
+        <div class="form-text">一次最多 @options.MaxFilesPerSubmit 個，每個不超過 @options.MaxFileSizeMb MB。可接受 @string.Join(" ", options.AllowedExtensions)</div>
+      </div>
+      <div class="text-danger mt-2" role="alert" data-batch-error></div>
+    </div>
+  </div>
+
+  <div class="card mb-3" data-batch-result hidden>
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+      <h2 class="h6 mb-0">3. 檢查每個檔案要放到哪個主題</h2>
+      <span class="ms-auto small" data-batch-summary role="status"></span>
+    </div>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 batch-table">
+        <thead>
+          <tr><th scope="col">檔案</th><th scope="col">放到哪個主題</th><th scope="col" class="text-nowrap">狀態</th><th scope="col"><span class="visually-hidden">操作</span></th></tr>
+        </thead>
+        <tbody data-batch-rows></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" data-batch-result hidden>
+    <div class="card-body">
+      <label for="batchContent" class="form-label">4. 說明文字（每個主題都會放上相同的文字，可以不填）</label>
+      <textarea id="batchContent" class="form-control mb-3" rows="3" maxlength="50000"></textarea>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <button type="button" class="btn btn-primary" data-batch-submit disabled>送出</button>
+        <span class="text-secondary small" data-batch-hint></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<template id="batchRowTemplate">
+  <tr>
+    <td class="text-break">
+      <div data-cell="name"></div>
+      <div class="small text-secondary" data-cell="size"></div>
+      <progress class="upload-progress" max="100" value="0" aria-label="上傳進度"></progress>
+      <div class="small text-danger" data-cell="error"></div>
+    </td>
+    <td class="text-break">
+      <div class="d-flex align-items-start gap-2">
+        <div class="flex-grow-1"><span class="badge text-bg-info" data-cell="newBadge" hidden>新主題</span> <span data-cell="target"></span></div>
+        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-action="edit">更改</button>
+      </div>
+    </td>
+    <td class="text-nowrap"><span class="badge" data-cell="status"></span></td>
+    <td class="text-nowrap text-end">
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="retry" hidden>重新上傳</button>
+      <button type="button" class="btn btn-sm btn-outline-danger" data-action="remove">移除</button>
+    </td>
+  </tr>
+</template>
+
+<div class="modal fade" id="targetModal" tabindex="-1" aria-labelledby="targetModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title fs-5" id="targetModalTitle">選擇要放到哪個主題</h2>
+          <div class="small text-secondary text-break" data-target-file></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
+      </div>
+      <div class="modal-body">
+        <form data-target-search role="search" class="mb-3">
+          <label for="targetQuery" class="form-label">放到已有的主題</label>
+          <div class="input-group">
+            <input type="search" id="targetQuery" class="form-control" maxlength="100" placeholder="輸入經號、經名或卷號，以空白分隔">
+            <button type="submit" class="btn btn-outline-secondary">搜尋</button>
+          </div>
+        </form>
+        <div class="list-group mb-4 target-list" data-target-list aria-live="polite"></div>
+        <form data-target-new>
+          <label for="targetSubject" class="form-label">或開一個新主題</label>
+          <div class="input-group">
+            <input type="text" id="targetSubject" class="form-control" maxlength="500" required>
+            <button type="submit" class="btn btn-outline-primary">使用這個新主題</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+@section Scripts {
+  <script src="~/js/upload-queue.js"></script>
+  <script src="~/js/batch.js"></script>
+}

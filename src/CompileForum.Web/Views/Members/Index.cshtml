@@ -1,0 +1,87 @@
+@model MemberListPage
+@{
+  ViewData["Title"] = Model.Suspended ? "停權的成員" : "成員清單";
+  var pager = new PagerModel(Model.Members.Page, Model.Members.TotalPages, Model.Members.TotalCount, "Index",
+    new() { ["groupId"] = Model.Group.Id.ToString(), ["q"] = Model.Search, ["suspended"] = Model.Suspended ? "true" : null });
+}
+<div class="page-header">
+  <h1 class="h4 mb-0">@ViewData["Title"] <span class="text-secondary fs-6">@Model.Members.TotalCount 人</span></h1>
+  <div class="d-flex flex-wrap gap-2">
+    @if (Model.IsAdmin)
+    {
+      @if (Model.Suspended)
+      {
+        <a class="btn btn-outline-secondary" asp-action="Index">使用中的成員</a>
+      }
+      else
+      {
+        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-suspended="true">停權的成員</a>
+      }
+    }
+    @if (Model.CanAdjust && !Model.Suspended)
+    {
+      <a class="btn btn-primary" asp-controller="MemberAdjust" asp-action="Index" asp-route-groupId="@Model.Group.Id">調整這個組的成員</a>
+    }
+  </div>
+</div>
+<div class="d-flex flex-wrap gap-3 mb-3">
+  @if (!Model.Suspended)
+  {
+    <partial name="_GroupPicker" model="new GroupPickerModel(Model.Groups, Model.Group.Id)" />
+  }
+  <form asp-action="Index" method="get" class="d-flex gap-2" role="search">
+    <input type="hidden" name="groupId" value="@Model.Group.Id">
+    @if (Model.Suspended)
+    {
+      <input type="hidden" name="suspended" value="true">
+    }
+    <label for="q" class="visually-hidden">搜尋姓名或會員編號</label>
+    <input type="search" id="q" name="q" value="@Model.Search" class="form-control" maxlength="100" placeholder="姓名或會員編號">
+    <button type="submit" class="btn btn-outline-secondary text-nowrap">搜尋</button>
+  </form>
+</div>
+@if (Model.Members.Items.Count == 0)
+{
+  <div class="empty-state"><i class="bi bi-people" aria-hidden="true"></i><p class="mb-0">沒有符合的成員。</p></div>
+}
+else
+{
+  <div class="table-responsive card">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th scope="col">姓名</th><th scope="col">班別</th><th scope="col">上課時間、地點</th><th scope="col">Email</th><th scope="col">最近登入</th><th scope="col">狀態</th></tr></thead>
+      <tbody>
+        @foreach (var member in Model.Members.Items)
+        {
+          <tr>
+            <td class="text-nowrap"><a asp-action="Details" asp-route-id="@member.Id">@member.Name</a>
+              @if (member.IsLeader)
+              {
+                <span class="badge text-bg-primary">組長</span>
+              }
+              @if (Model.IsAdmin && member.Role != SystemRole.Member)
+              {
+                <span class="badge text-bg-dark">@MemberOptions.RoleName(member.Role)</span>
+              }</td>
+            <td>@member.ClassName</td>
+            <td>@member.ClassTime @member.ClassRoom</td>
+            <td>@member.MaskedEmail</td>
+            <td class="text-nowrap">@(member.LastLoginAt?.ToString("yyyy-MM-dd") ?? "—")</td>
+            <td class="text-nowrap">@if (member.IsSuspended)
+              {
+                <span class="badge text-bg-secondary">停權</span>
+              }
+              else if (!member.IsRegistered)
+              {
+                <span class="badge text-bg-warning">未報到</span>
+              }
+              else
+              {
+                <span class="badge text-bg-success">使用中</span>
+              }</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <partial name="_Pager" model="pager" />
+}

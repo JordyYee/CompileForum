@@ -1,0 +1,74 @@
+@model MemberDetailsPage
+@{
+  ViewData["Title"] = Model.User.DisplayName;
+  var user = Model.User;
+  string Show(string? value) => string.IsNullOrWhiteSpace(value) ? "（未填）" : value;
+}
+<nav aria-label="目前位置">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-action="Index" asp-route-suspended="@(user.IsSuspended ? "true" : null)">@(user.IsSuspended ? "停權的成員" : "成員清單")</a></li>
+    <li class="breadcrumb-item active" aria-current="page">成員資料</li>
+  </ol>
+</nav>
+<div class="page-header">
+  <h1 class="h4 mb-0">@user.NameWithHonorific
+    @if (user.IsSuspended)
+    {
+      <span class="badge text-bg-secondary fs-6">停權</span>
+    }
+    else if (!user.IsRegistered)
+    {
+      <span class="badge text-bg-warning fs-6">未報到</span>
+    }</h1>
+  @if (Model.IsAdmin)
+  {
+    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@user.Id">修改資料</a>
+  }
+</div>
+<div class="card mb-3">
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-4 col-lg-3">登入帳號</dt><dd class="col-sm-8 col-lg-9">@Show(user.UserName)</dd>
+      <dt class="col-sm-4 col-lg-3">會員編號</dt><dd class="col-sm-8 col-lg-9">@Show(user.MemberNo)</dd>
+      <dt class="col-sm-4 col-lg-3">Email</dt><dd class="col-sm-8 col-lg-9">@Show(user.Email)</dd>
+      <dt class="col-sm-4 col-lg-3">第二個 Email</dt><dd class="col-sm-8 col-lg-9">@Show(user.Email2)</dd>
+      <dt class="col-sm-4 col-lg-3">班別</dt><dd class="col-sm-8 col-lg-9">@Show(user.ClassName)</dd>
+      <dt class="col-sm-4 col-lg-3">親教師</dt><dd class="col-sm-8 col-lg-9">@Show(user.Teacher)</dd>
+      <dt class="col-sm-4 col-lg-3">上課時間、地點</dt><dd class="col-sm-8 col-lg-9">@Show($"{user.ClassTime} {user.ClassRoom}")</dd>
+      <dt class="col-sm-4 col-lg-3">組別</dt><dd class="col-sm-8 col-lg-9">@(Model.Groups.Count == 0 ? "（沒有）" : string.Join("、", Model.Groups))</dd>
+      <dt class="col-sm-4 col-lg-3">最近登入</dt><dd class="col-sm-8 col-lg-9">@(user.LastLoginAt?.ToString("yyyy-MM-dd HH:mm") ?? "（還沒有登入過）")</dd>
+      <dt class="col-sm-4 col-lg-3">系統角色</dt><dd class="col-sm-8 col-lg-9 mb-0">@MemberOptions.RoleName(user.Role)</dd>
+    </dl>
+  </div>
+</div>
+@if (Model.IsAdmin && !Model.IsSelf)
+{
+  <div class="card">
+    <div class="card-body d-flex flex-wrap gap-4 align-items-end">
+      @if (user.IsSuspended)
+      {
+        <form asp-action="Resume" asp-route-id="@user.Id" method="post" data-confirm="復權成員" data-confirm-message="「@user.DisplayName」可以重新登入，但不屬於任何組別，需要再到「成員調整」加入。" data-confirm-button="復權這位成員">
+          <button type="submit" class="btn btn-outline-primary">復權</button>
+        </form>
+      }
+      else
+      {
+        <form asp-action="ChangeRole" asp-route-id="@user.Id" method="post" data-confirm="變更系統角色" data-confirm-message="將變更「@user.DisplayName」的系統角色，對方目前的登入會自動登出。" data-confirm-button="變更角色">
+          <label for="role" class="form-label">系統角色</label>
+          <div class="input-group">
+            <select id="role" name="role" class="form-select">
+              @foreach (var role in Enum.GetValues<SystemRole>())
+              {
+                <option value="@role" selected="@(role == user.Role)">@MemberOptions.RoleName(role)</option>
+              }
+            </select>
+            <button type="submit" class="btn btn-outline-primary">變更角色</button>
+          </div>
+        </form>
+        <form asp-action="Suspend" asp-route-id="@user.Id" method="post" data-confirm="停權成員" data-confirm-message="「@user.DisplayName」將立即登出、不能再登入，並移出所有組別。已發表的帖子會保留。" data-confirm-button="停權這位成員">
+          <button type="submit" class="btn btn-outline-danger">停權</button>
+        </form>
+      }
+    </div>
+  </div>
+}

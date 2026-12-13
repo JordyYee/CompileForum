@@ -1,0 +1,26 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<FileStorageOptions> Files
+@model UploaderModel
+@{
+  var options = Files.Value;
+}
+<div class="uploader mb-3" data-uploader data-field-name="@Model.FieldName" data-max-size-mb="@options.MaxFileSizeMb" data-max-files="@options.MaxFilesPerSubmit" data-extensions="@string.Join(',', options.AllowedExtensions)">
+  <span class="form-label d-block">附件</span>
+  <div class="drop-zone" data-drop-zone>
+    <i class="bi bi-cloud-arrow-up fs-3" aria-hidden="true"></i>
+    <div>
+      把檔案拖到這裡，或
+      <label class="btn btn-outline-primary btn-sm ms-1">
+        選擇檔案<input type="file" multiple class="visually-hidden" accept="@string.Join(',', options.AllowedExtensions)" data-file-input>
+      </label>
+    </div>
+    <div class="form-text">一次最多 @options.MaxFilesPerSubmit 個，每個不超過 @options.MaxFileSizeMb MB。可接受 @string.Join(" ", options.AllowedExtensions)</div>
+  </div>
+  <ul class="list-group mt-2" data-file-list aria-label="已選擇的檔案">
+    @foreach (var file in Model.StagedFiles)
+    {
+      <li class="list-group-item d-flex align-items-center gap-2" data-staged-id="@file.Id" data-file-name="@file.FileName" data-file-size="@file.FileSize"></li>
+    }
+  </ul>
+  <div class="text-danger small mt-1" role="alert" data-upload-error></div>
+</div>

@@ -1,0 +1,57 @@
+@model InvitationPage
+@{
+  ViewData["Title"] = "未報到成員";
+}
+<h1 class="h4">未報到成員 <span class="text-secondary fs-6">@Model.Members.Count 人</span></h1>
+<p class="text-secondary">這些成員還沒有開啟邀請信設定帳號。邀請信的連結 @InviteTokenProvider.ValidDays 天內有效，逾期請重新寄送。</p>
+@if (Model.IsAdmin && Model.PendingPasswordCount > 0)
+{
+  <div class="alert alert-info d-flex flex-wrap align-items-center gap-3">
+    <div class="me-auto">還有 <strong>@Model.PendingPasswordCount</strong> 位既有成員沒有設定新密碼，也還沒通知。每次最多寄出 100 封。</div>
+    <form asp-action="NotifyNewPassword" method="post" data-confirm="寄出設定新密碼的通知" data-confirm-message="將寄信給最多 100 位成員，請他們設定新密碼。請確認網站已經正式開放。" data-confirm-button="寄出通知信">
+      <button type="submit" class="btn btn-primary">寄出通知信</button>
+    </form>
+  </div>
+}
+@if (Model.Members.Count == 0)
+{
+  <div class="empty-state"><i class="bi bi-envelope-check" aria-hidden="true"></i><p class="mb-0">所有成員都已完成報到。</p></div>
+}
+else
+{
+  <div class="table-responsive card">
+    <table class="table align-middle mb-0">
+      <thead><tr><th scope="col">姓名</th><th scope="col">組別</th><th scope="col">Email</th><th scope="col">最近寄出</th><th scope="col">操作</th></tr></thead>
+      <tbody>
+        @foreach (var member in Model.Members)
+        {
+          <tr>
+            <td class="text-nowrap">@member.Name</td>
+            <td>@member.GroupNames</td>
+            <td>
+              @member.MaskedEmail
+              <details class="mt-1">
+                <summary class="small text-primary">更正 Email</summary>
+                <form asp-action="CorrectEmail" method="post" class="input-group input-group-sm mt-1">
+                  <input type="hidden" name="Id" value="@member.Id">
+                  <input type="email" name="Email" class="form-control" required maxlength="256" aria-label="@member.Name 的新 Email" placeholder="新的 Email">
+                  <button type="submit" class="btn btn-outline-primary">儲存並重寄</button>
+                </form>
+              </details>
+            </td>
+            <td class="text-nowrap">@(member.LastNoticeSentAt?.ToString("yyyy-MM-dd HH:mm") ?? "還沒寄出")</td>
+            <td>
+              <div class="d-flex gap-2">
+                <form asp-action="Resend" asp-route-id="@member.Id" method="post"><button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">重寄邀請信</button></form>
+                @if (member.CanDelete)
+                {
+                  <form asp-action="Delete" asp-route-id="@member.Id" method="post" data-confirm="刪除未報到成員" data-confirm-message="將刪除「@member.Name」，無法還原。之後需要時，請重新加入。" data-confirm-button="刪除這位成員"><button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">刪除</button></form>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

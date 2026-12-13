@@ -1,0 +1,22 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SiteOptions> Site
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <partial name="_Head" />
+</head>
+<body>
+  <header class="navbar navbar-dark site-header">
+    <div class="container-fluid">
+      <a class="navbar-brand" asp-controller="Account" asp-action="Login">@Site.Value.Name</a>
+    </div>
+  </header>
+  <main id="main" class="container py-5 public-main">
+    <partial name="_DevNotice" />
+    <partial name="_Flash" />
+    @RenderBody()
+  </main>
+  <script src="~/js/site.js"></script>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

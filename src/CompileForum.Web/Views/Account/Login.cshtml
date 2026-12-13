@@ -1,0 +1,25 @@
+@model LoginInput
+@{
+  ViewData["Title"] = "登入";
+}
+<div class="card public-card">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-4">登入</h1>
+    <form asp-action="Login" method="post">
+      <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+      <input type="hidden" asp-for="ReturnUrl">
+      <div class="mb-3">
+        <label asp-for="UserName" class="form-label"></label>
+        <input asp-for="UserName" class="form-control" autocomplete="username" required autofocus>
+        <span asp-validation-for="UserName" class="text-danger small"></span>
+      </div>
+      <div class="mb-4">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="current-password" required>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">登入</button>
+    </form>
+    <p class="mt-3 mb-0 text-center"><a asp-action="ForgotPassword">忘記帳號或密碼</a></p>
+  </div>
+</div>

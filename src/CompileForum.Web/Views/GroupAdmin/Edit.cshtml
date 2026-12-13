@@ -1,0 +1,47 @@
+@model GroupEditPage
+@{
+  var isNew = Model.Input.Id == 0;
+  ViewData["Title"] = isNew ? "新增組別" : "修改組別";
+}
+<nav aria-label="目前位置">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-action="Index">組別管理</a></li>
+    <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+  </ol>
+</nav>
+<h1 class="h4">@ViewData["Title"]</h1>
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="" method="post" class="card" data-warn-unsaved>
+  <div class="card-body">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <input type="hidden" asp-for="Input.Id">
+    <div class="mb-3">
+      <label asp-for="Input.Name" class="form-label"></label> <span class="text-danger small">必填</span>
+      <input asp-for="Input.Name" class="form-control batch-group" required>
+      <span asp-validation-for="Input.Name" class="text-danger small"></span>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-5">
+        <label asp-for="Input.LeaderId" class="form-label"></label>
+        <select asp-for="Input.LeaderId" class="form-select" asp-items='new SelectList(Model.People, "Id", "Label")'><option value="">（沒有）</option></select>
+      </div>
+      <div class="col-md-5">
+        <label asp-for="Input.DeputyLeaderId" class="form-label"></label>
+        <select asp-for="Input.DeputyLeaderId" class="form-select" asp-items='new SelectList(Model.People, "Id", "Label")'><option value="">（沒有）</option></select>
+      </div>
+      <div class="form-text">選擇後會自動加入這個組別。</div>
+    </div>
+    <div class="form-check"><input asp-for="Input.LeaderCanManageMembers" class="form-check-input"><label asp-for="Input.LeaderCanManageMembers" class="form-check-label"></label></div>
+    <div class="form-check"><input asp-for="Input.LeaderCanModerate" class="form-check-input"><label asp-for="Input.LeaderCanModerate" class="form-check-label"></label></div>
+    @if (Model.CanArchive)
+    {
+      <div class="form-check mt-3">
+        <input asp-for="Input.IsArchived" class="form-check-input" aria-describedby="archiveHelp"><label asp-for="Input.IsArchived" class="form-check-label"></label>
+        <div class="form-text" id="archiveHelp">封存後只有管理員看得到，也不能再發帖。主題和檔案都會保留，取消勾選就能恢復。</div>
+      </div>
+    }
+    <div class="mt-4">
+      <button type="submit" class="btn btn-primary">儲存組別</button>
+      <a class="btn btn-outline-secondary" asp-action="Index">取消</a>
+    </div>
+  </div>
+</form>
