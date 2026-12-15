@@ -8,52 +8,61 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CompileForum.Web.Services.Members;
 
-public sealed record SameNameMember(int Id, string Name, string? MemberNo, string MaskedEmail, string? ClassName, bool IsSuspended, bool AlreadyInGroup);
+/// <param name="SameName">以姓名找到；false 表示以登入帳號或會員編號找到</param>
+public sealed record MemberMatch(int Id, string Name, bool SameName, string? MemberNo, string MaskedEmail, string? ClassName, bool IsSuspended, bool AlreadyInGroup);
 
 public sealed record NewMember(string Name, string? Honorific, string Email);
 
 /// <summary>組別成員的加入、移除與邀請。呼叫端必須先確認操作者可以增減這個組別的成員。</summary>
 public sealed class MembershipService(AppDbContext db, UserManager<AppUser> users, MemberMailer mailer, AuditService audit, TimeProvider clock)
 {
-    /// <summary>加入新成員前，先找出同名的人，避免同一人有兩個帳號</summary>
-    public async Task<IReadOnlyList<SameNameMember>> FindSameNameAsync(string name, int groupId, CancellationToken ct)
+    /// <summary>
+    /// 加入新成員前，先找出姓名、登入帳號或會員編號相符的人，避免同一人有兩個帳號。
+    /// 只接受完全相符，不能用部分文字瀏覽其他組別的成員。
+    /// </summary>
+    public async Task<IReadOnlyList<MemberMatch>> FindMatchesAsync(string keyword, int groupId, CancellationToken ct)
     {
-        name = name.Trim();
-        var found = await db.Users.AsNoTracking()
-            .Where(u => u.DisplayName == name)
+        var found = await Matching(keyword).AsNoTracking()
             .OrderBy(u => u.IsSuspended).ThenBy(u => u.Id)
             .Select(u => new { User = u, InGroup = u.Memberships.Any(m => m.GroupId == groupId) })
             .ToListAsync(ct);
-        return found.Select(x => new SameNameMember(
-            x.User.Id, x.User.NameWithHonorific, x.User.MemberNo, PersonalData.MaskEmail(x.User.Email),
+        return found.Select(x => new MemberMatch(
+            x.User.Id, x.User.NameWithHonorific, string.Equals(x.User.DisplayName, keyword.Trim(), StringComparison.OrdinalIgnoreCase), x.User.MemberNo, PersonalData.MaskEmail(x.User.Email),
             x.User.ClassName, x.User.IsSuspended, x.InGroup)).ToList();
     }
 
-    /// <param name="name">必須與該成員的姓名相符，避免只靠編號就能加入任意成員</param>
-    public async Task<OperationResult> AddExistingAsync(GroupAccess group, int userId, string name, string operatorName, CancellationToken ct)
+    /// <param name="keyword">必須與該成員的姓名、登入帳號或會員編號相符，避免只靠系統編號就能加入任意成員</param>
+    /// <returns>成功時為成員的姓名</returns>
+    public async Task<OperationResult<string>> AddExistingAsync(GroupAccess group, int userId, string keyword, string operatorName, CancellationToken ct)
     {
-        name = name.Trim();
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.DisplayName == name, ct);
+        var user = await Matching(keyword).FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (user is null)
         {
-            return OperationResult.Failure("找不到這位成員。");
+            return OperationResult.Failure<string>("找不到這位成員。");
         }
 
         if (user.IsSuspended)
         {
-            return OperationResult.Failure("這位成員已停權，請先由系統管理員復權。");
+            return OperationResult.Failure<string>("這位成員已停權，請先由系統管理員復權。");
         }
 
         if (await db.GroupMembers.AnyAsync(m => m.GroupId == group.Id && m.UserId == userId, ct))
         {
-            return OperationResult.Failure("這位成員已經在組別中。");
+            return OperationResult.Failure<string>("這位成員已經在組別中。");
         }
 
         db.GroupMembers.Add(new GroupMember { GroupId = group.Id, UserId = userId });
         audit.Add(AuditActions.GroupMemberAdded, nameof(Group), group.Id, $"成員 {userId}");
         await db.SaveChangesAsync(ct);
         mailer.SendAddedToGroup(user, operatorName, group.Name);
-        return OperationResult.Success();
+        return OperationResult.Success(user.DisplayName);
+    }
+
+    private IQueryable<AppUser> Matching(string keyword)
+    {
+        keyword = keyword.Trim();
+        var userName = users.NormalizeName(keyword);
+        return db.Users.Where(u => u.DisplayName == keyword || u.NormalizedUserName == userName || u.MemberNo == keyword);
     }
 
     /// <summary>建立新成員並寄出邀請信，同時通知編譯組的組長</summary>

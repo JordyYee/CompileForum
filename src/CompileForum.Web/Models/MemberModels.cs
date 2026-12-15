@@ -98,6 +98,15 @@ public sealed record MemberListPage(IReadOnlyList<GroupAccess> Groups, GroupAcce
 
 public sealed record MemberDetailsPage(AppUser User, IReadOnlyList<string> Groups, bool IsAdmin, bool IsSelf);
 
+/// <summary>加入成員的第一步：先找出是不是已經有這個人</summary>
+public sealed class FindMemberInput
+{
+    public int GroupId { get; set; }
+
+    [Display(Name = "姓名、登入帳號或會員編號"), Required(ErrorMessage = "請輸入姓名、登入帳號或會員編號。"), StringLength(FieldLengths.DisplayName, ErrorMessage = "最多 {1} 個字。")]
+    public string Keyword { get; set; } = string.Empty;
+}
+
 public sealed class AddMemberInput
 {
     public int GroupId { get; set; }
@@ -111,12 +120,18 @@ public sealed class AddMemberInput
     [Display(Name = "Email"), Required(ErrorMessage = "請輸入 Email，用來寄送邀請信。"), EmailAddress(ErrorMessage = "Email 格式不正確。"), StringLength(FieldLengths.Email)]
     public string Email { get; set; } = string.Empty;
 
-    /// <summary>已經看過同名成員，確認要建立新的人</summary>
-    public bool ConfirmedNew { get; set; }
+    /// <summary>畫面上已經列出符合的成員，並確認都不是本人時所用的關鍵字。之後改填別的姓名，會重新檢查。</summary>
+    [StringLength(FieldLengths.DisplayName)]
+    public string? ConfirmedFor { get; set; }
 }
 
+/// <param name="Keyword">剛才搜尋的文字</param>
+/// <param name="Matches">姓名、登入帳號或會員編號完全相符的成員</param>
+public sealed record MemberSearch(string Keyword, IReadOnlyList<MemberMatch> Matches);
+
+/// <param name="Search">還沒有搜尋時為 null</param>
 public sealed record MemberAdjustPage(
-    IReadOnlyList<GroupAccess> Groups, GroupAccess Group, IReadOnlyList<MemberRow> Members, AddMemberInput Input, IReadOnlyList<SameNameMember> SameName);
+    IReadOnlyList<GroupAccess> Groups, GroupAccess Group, IReadOnlyList<MemberRow> Members, AddMemberInput Input, MemberSearch? Search);
 
 public sealed record InvitationPage(IReadOnlyList<UnregisteredRow> Members, int PendingPasswordCount, bool IsAdmin);
 

@@ -130,4 +130,5 @@ tr:not(.is-unread) .topic-subject a:hover { color: var(--site-accent); }
 .batch-table td:first-child { min-width: 16rem; width: 40%; }
 .batch-table td:nth-child(2) { min-width: 16rem; }
 .target-list { max-height: 18rem; overflow-y: auto; }
+.member-find { max-width: 32rem; }
 .email-list { font-family: Consolas, monospace; font-size: .875rem; }

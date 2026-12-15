@@ -19,10 +19,33 @@ public sealed class MemberAdjustController(
     {
         var access = await GetAccessAsync(ct);
         var group = groupId is null ? access.ManageableGroups.FirstOrDefault() : FindManageable(access, groupId.Value);
-        return group is null ? NotFound() : View(await ToPageAsync(access, group, new AddMemberInput { GroupId = group.Id }, [], ct));
+        return group is null ? NotFound() : View(await ToPageAsync(access, group, new AddMemberInput { GroupId = group.Id }, null, ct));
     }
 
-    /// <summary>加入新成員。有同名的人時先列出來確認，避免重複建立帳號。</summary>
+    /// <summary>加入成員的第一步：找人。使用 POST，姓名與會員編號才不會留在網址和主機紀錄中。</summary>
+    [HttpPost]
+    public async Task<IActionResult> Find([Bind(Prefix = "Find")] FindMemberInput input, CancellationToken ct)
+    {
+        var access = await GetAccessAsync(ct);
+        if (FindManageable(access, input.GroupId) is not { } group)
+        {
+            return NotFound();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            this.FlashError($"請輸入姓名、登入帳號或會員編號，最多 {FieldLengths.DisplayName} 個字。");
+            return RedirectToAction(nameof(Index), new { groupId = group.Id });
+        }
+
+        var keyword = input.Keyword.Trim();
+        var matches = await membership.FindMatchesAsync(keyword, group.Id, ct);
+        // 用登入帳號或會員編號找到人時，不把它帶進新成員的「姓名」欄
+        var newName = matches.Count == 0 || matches.Any(m => m.SameName) ? keyword : string.Empty;
+        return View(nameof(Index), await ToPageAsync(access, group, new AddMemberInput { GroupId = group.Id, Name = newName }, new MemberSearch(keyword, matches), ct));
+    }
+
+    /// <summary>建立新成員。已經有相符的人時先列出來確認，避免重複建立帳號。</summary>
     [HttpPost]
     public async Task<IActionResult> Add([Bind(Prefix = "Input")] AddMemberInput input, CancellationToken ct)
     {
@@ -32,23 +55,20 @@ public sealed class MemberAdjustController(
             return NotFound();
         }
 
-        IReadOnlyList<SameNameMember> sameName = [];
-        if (ModelState.IsValid)
+        var name = input.Name?.Trim() ?? string.Empty;
+        var matches = name.Length == 0 ? [] : await membership.FindMatchesAsync(name, group.Id, ct);
+        if (ModelState.IsValid && (matches.Count == 0 || input.ConfirmedFor?.Trim() == name))
         {
-            sameName = input.ConfirmedNew ? [] : await membership.FindSameNameAsync(input.Name, group.Id, ct);
-            if (sameName.Count == 0)
-            {
-                await membership.CreateAsync(group, new NewMember(input.Name, input.Honorific, input.Email), access.Name, ct);
-                this.FlashSuccess($"已加入「{input.Name.Trim()}」，邀請信會在幾分鐘內寄出。");
-                return RedirectToAction(nameof(Index), new { groupId = group.Id });
-            }
+            await membership.CreateAsync(group, new NewMember(name, input.Honorific, input.Email), access.Name, ct);
+            this.FlashSuccess($"已建立新成員「{name}」並加入「{group.Name}」，邀請信會在幾分鐘內寄出。");
+            return RedirectToAction(nameof(Index), new { groupId = group.Id });
         }
 
-        return View(nameof(Index), await ToPageAsync(access, group, input, sameName, ct));
+        return View(nameof(Index), await ToPageAsync(access, group, input, new MemberSearch(name, matches), ct));
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddExisting(int groupId, int userId, [Required, StringLength(FieldLengths.DisplayName)] string name, CancellationToken ct)
+    public async Task<IActionResult> AddExisting(int groupId, int userId, [Required, StringLength(FieldLengths.DisplayName)] string keyword, CancellationToken ct)
     {
         var access = await GetAccessAsync(ct);
         if (!ModelState.IsValid || FindManageable(access, groupId) is not { } group)
@@ -56,7 +76,8 @@ public sealed class MemberAdjustController(
             return NotFound();
         }
 
-        this.Flash(await membership.AddExistingAsync(group, userId, name, access.Name, ct), $"已把「{name}」加入組別，並寄出通知信。");
+        var result = await membership.AddExistingAsync(group, userId, keyword, access.Name, ct);
+        this.Flash(result, result.Succeeded ? $"已把「{result.Value}」加入「{group.Name}」，並寄出通知信。" : string.Empty);
         return RedirectToAction(nameof(Index), new { groupId });
     }
 
@@ -76,6 +97,6 @@ public sealed class MemberAdjustController(
     private static GroupAccess? FindManageable(UserAccess access, int groupId) =>
         access.ManageableGroups.FirstOrDefault(g => g.Id == groupId);
 
-    private async Task<MemberAdjustPage> ToPageAsync(UserAccess access, GroupAccess group, AddMemberInput input, IReadOnlyList<SameNameMember> sameName, CancellationToken ct) =>
-        new(access.ManageableGroups.ToList(), group, await queries.ListAllAsync(group, ct), input, sameName);
+    private async Task<MemberAdjustPage> ToPageAsync(UserAccess access, GroupAccess group, AddMemberInput input, MemberSearch? search, CancellationToken ct) =>
+        new(access.ManageableGroups.ToList(), group, await queries.ListAllAsync(group, ct), input, search);
 }

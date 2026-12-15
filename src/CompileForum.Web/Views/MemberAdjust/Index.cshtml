@@ -7,81 +7,96 @@
   <partial name="_GroupPicker" model="new GroupPickerModel(Model.Groups, Model.Group.Id)" />
 </div>
 
-@if (Model.SameName.Count > 0)
-{
-  <section class="card border-warning mb-4" aria-labelledby="sameNameTitle">
-    <div class="card-body">
-      <h2 class="h5" id="sameNameTitle">已經有同名的成員，請先確認是不是同一個人</h2>
-      <ul class="list-group mb-3">
-        @foreach (var person in Model.SameName)
-        {
-          <li class="list-group-item d-flex flex-wrap align-items-center gap-3">
-            <div class="me-auto">
-              <strong>@person.Name</strong>
-              <span class="text-secondary small">會員編號 @(string.IsNullOrWhiteSpace(person.MemberNo) ? "（未填）" : person.MemberNo)，@person.MaskedEmail @person.ClassName</span>
-            </div>
-            @if (person.IsSuspended)
-            {
-              <span class="text-secondary small">已停權，請聯絡系統管理員復權</span>
-            }
-            else if (person.AlreadyInGroup)
-            {
-              <span class="text-secondary small">已經在這個組別中</span>
-            }
-            else
-            {
-              <form asp-action="AddExisting" method="post">
-                <input type="hidden" name="groupId" value="@Model.Group.Id">
-                <input type="hidden" name="userId" value="@person.Id">
-                <input type="hidden" name="name" value="@Model.Input.Name">
-                <button type="submit" class="btn btn-primary btn-sm">是這位，加入組別</button>
-              </form>
-            }
-          </li>
-        }
-      </ul>
-      <form asp-action="Add" method="post">
-        <input type="hidden" name="Input.GroupId" value="@Model.Group.Id">
-        <input type="hidden" name="Input.Name" value="@Model.Input.Name">
-        <input type="hidden" name="Input.Honorific" value="@Model.Input.Honorific">
-        <input type="hidden" name="Input.Email" value="@Model.Input.Email">
-        <input type="hidden" name="Input.ConfirmedNew" value="true">
-        <button type="submit" class="btn btn-outline-secondary">都不是，建立新成員並寄邀請信到 @Model.Input.Email</button>
-        <a class="btn btn-link" asp-action="Index" asp-route-groupId="@Model.Group.Id">取消</a>
-      </form>
-    </div>
-  </section>
-}
-else
-{
-  <section class="card mb-4" aria-labelledby="addTitle">
-    <form asp-action="Add" method="post" class="card-body">
-      <h2 class="h5" id="addTitle">加入成員到「@Model.Group.Name」</h2>
-      <p class="text-secondary small">系統會先查有沒有同名的成員。新成員會收到邀請信，由本人設定帳號和密碼。</p>
-      <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-      <input type="hidden" name="Input.GroupId" value="@Model.Group.Id">
-      <div class="row g-3 align-items-start">
-        <div class="col-md-3">
-          <label asp-for="Input.Name" class="form-label"></label>
-          <input asp-for="Input.Name" class="form-control" required autocomplete="off">
-          <span asp-validation-for="Input.Name" class="text-danger small"></span>
-        </div>
-        <div class="col-md-2">
-          <label asp-for="Input.Honorific" class="form-label"></label>
-          <input asp-for="Input.Honorific" class="form-control" list="honorificOptions" autocomplete="off">
-          <datalist id="honorificOptions">@foreach (var o in MemberOptions.Honorifics) { <option value="@o"></option> }</datalist>
-          <span asp-validation-for="Input.Honorific" class="text-danger small"></span>
-        </div>
-        <div class="col-md-4">
-          <label asp-for="Input.Email" class="form-label"></label>
-          <input asp-for="Input.Email" class="form-control" required autocomplete="off">
-          <span asp-validation-for="Input.Email" class="text-danger small"></span>
-        </div>
-        <div class="col-md-3 d-flex align-items-end h-100"><button type="submit" class="btn btn-primary mt-md-4">加入成員</button></div>
+<section class="card mb-4" aria-labelledby="addTitle">
+  <div class="card-body">
+    <h2 class="h5" id="addTitle">加入成員到「@Model.Group.Name」</h2>
+    <form asp-action="Find" method="post">
+      <input type="hidden" name="Find.GroupId" value="@Model.Group.Id">
+      <label for="findKeyword" class="form-label">姓名、登入帳號或會員編號</label>
+      <div class="input-group member-find">
+        <input type="text" id="findKeyword" name="Find.Keyword" value="@Model.Search?.Keyword" class="form-control" required maxlength="@FieldLengths.DisplayName" autocomplete="off" aria-describedby="findHelp">
+        <button type="submit" class="btn @(Model.Search is null ? "btn-primary" : "btn-outline-primary")">尋找</button>
       </div>
+      <p class="form-text mb-0" id="findHelp">請輸入完整的內容。找到後再確認加入，找不到才建立新成員。</p>
     </form>
-  </section>
-}
+    @if (Model.Search is { } search)
+    {
+      <hr>
+      @if (search.Matches.Count > 0)
+      {
+        <h3 class="h6">找到 @search.Matches.Count 位符合「@search.Keyword」的成員，請確認是不是同一個人</h3>
+        <ul class="list-group mb-3">
+          @foreach (var person in search.Matches)
+          {
+            <li class="list-group-item d-flex flex-wrap align-items-center gap-3">
+              <div class="me-auto">
+                <strong>@person.Name</strong>
+                <span class="text-secondary small">會員編號 @(string.IsNullOrWhiteSpace(person.MemberNo) ? "（未填）" : person.MemberNo)，@person.MaskedEmail @person.ClassName</span>
+              </div>
+              @if (person.IsSuspended)
+              {
+                <span class="text-secondary small">已停權，請聯絡系統管理員復權</span>
+              }
+              else if (person.AlreadyInGroup)
+              {
+                <span class="text-secondary small">已經在「@Model.Group.Name」中</span>
+              }
+              else
+              {
+                <form asp-action="AddExisting" method="post">
+                  <input type="hidden" name="groupId" value="@Model.Group.Id">
+                  <input type="hidden" name="userId" value="@person.Id">
+                  <input type="hidden" name="keyword" value="@search.Keyword">
+                  <button type="submit" class="btn btn-primary btn-sm">是這位，加入「@Model.Group.Name」</button>
+                </form>
+              }
+            </li>
+          }
+        </ul>
+      }
+      else if (search.Keyword.Length > 0)
+      {
+        <div class="alert alert-warning" role="status">
+          <strong>找不到「@search.Keyword」。</strong>請先確認有沒有打錯字，可以改用登入帳號或會員編號再找一次。確定是還沒有帳號的新人，才在下面建立。
+        </div>
+      }
+      <details open="@(search.Matches.Count == 0 || !ViewData.ModelState.IsValid)">
+        <summary class="mb-3">@(search.Matches.Count == 0 ? "建立新成員" : search.Matches.Any(m => m.SameName) ? "都不是，要建立同名的新成員" : "都不是，要建立新成員")</summary>
+        <form asp-action="Add" method="post">
+          <p class="text-secondary small">新成員會收到邀請信，由本人設定帳號和密碼。</p>
+          <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+          <input type="hidden" name="Input.GroupId" value="@Model.Group.Id">
+          @if (search.Matches.Count > 0)
+          {
+            <input type="hidden" name="Input.ConfirmedFor" value="@search.Keyword">
+          }
+          <div class="row g-3 align-items-start">
+            <div class="col-md-3">
+              <label asp-for="Input.Name" class="form-label"></label>
+              <input asp-for="Input.Name" class="form-control" required autocomplete="off">
+              <span asp-validation-for="Input.Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-2">
+              <label asp-for="Input.Honorific" class="form-label"></label>
+              <input asp-for="Input.Honorific" class="form-control" list="honorificOptions" autocomplete="off">
+              <datalist id="honorificOptions">@foreach (var o in MemberOptions.Honorifics) { <option value="@o"></option> }</datalist>
+              <span asp-validation-for="Input.Honorific" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+              <label asp-for="Input.Email" class="form-label"></label>
+              <input asp-for="Input.Email" class="form-control" required autocomplete="off">
+              <span asp-validation-for="Input.Email" class="text-danger small"></span>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-outline-primary">建立新成員並寄出邀請信</button>
+            <a class="btn btn-link" asp-action="Index" asp-route-groupId="@Model.Group.Id">取消</a>
+          </div>
+        </form>
+      </details>
+    }
+  </div>
+</section>
 
 <h2 class="h5">目前的成員 <span class="text-secondary fs-6">@Model.Members.Count 人</span></h2>
 @if (Model.Members.Count == 0)

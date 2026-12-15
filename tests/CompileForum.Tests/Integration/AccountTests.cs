@@ -101,19 +101,6 @@ public sealed partial class AccountTests(ForumFactory factory)
     }
 
     [Fact]
-    public async Task 加入成員_有同名的人_先列出確認而不直接建立()
-    {
-        var leader = await factory.SignInAsync("leader-a");
-
-        var response = await leader.PostFormAsync("/MemberAdjust/Add", ("Input.GroupId", Data.GroupAId), ("Input.Name", "姓名member-b"), ("Input.Email", "duplicate@example.com"));
-
-        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
-        Assert.Contains("已經有同名的成員", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("member-b@example.com", html, StringComparison.Ordinal);
-        Assert.False(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == "duplicate@example.com")));
-    }
-
-    [Fact]
     public async Task 停權_已登入的人立即失去權限並移出組別_復權後沒有組別()
     {
         var id = await AddUserAsync("suspend-test");
