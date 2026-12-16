@@ -23,7 +23,10 @@
         <input type="hidden" name="pinned" value="@(Model.IsPinned ? "false" : "true")">
         <button type="submit" class="btn btn-outline-secondary">@(Model.IsPinned ? "取消置頂" : "置頂")</button>
       </form>
-      <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="刪除主題" data-confirm-message="將刪除主題「@Model.Subject」和其中全部 @Model.Posts.TotalCount 則帖子。檔案會保留，系統管理員可以還原。" data-confirm-button="刪除這個主題">
+    }
+    @if (Model.CanDeleteTopic)
+    {
+      <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="刪除主題" data-confirm-message="將刪除主題「@Model.Subject」和其中全部 @Model.Posts.TotalCount 則帖子。@TrashRetention.Months 個月內管理員可以還原，之後會連同附件永久刪除。" data-confirm-button="刪除這個主題">
         <button type="submit" class="btn btn-outline-danger">刪除主題</button>
       </form>
     }
@@ -48,7 +51,7 @@
         }
         @if (Model.CanModerate && !post.IsOpening)
         {
-          <form asp-action="DeletePost" asp-route-id="@post.Id" method="post" data-confirm="刪除帖子" data-confirm-message="將刪除 #@post.Number（@post.Author）這則帖子@(post.Attachments.Count > 0 ? $"和 {post.Attachments.Count} 個附件" : null)。檔案會保留，系統管理員可以還原。" data-confirm-button="刪除這則帖子">
+          <form asp-action="DeletePost" asp-route-id="@post.Id" method="post" data-confirm="刪除帖子" data-confirm-message="將刪除 #@post.Number（@post.Author）這則帖子@(post.Attachments.Count > 0 ? $"和 {post.Attachments.Count} 個附件" : null)。@TrashRetention.Months 個月內管理員可以還原，之後會連同附件永久刪除。" data-confirm-button="刪除這則帖子">
             <button type="submit" class="btn btn-sm btn-link text-danger">刪除</button>
           </form>
         }

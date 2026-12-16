@@ -92,8 +92,36 @@
         });
       });
     });
+    showCurrentGroup();
+  }
+
+  function showCurrentGroup() {
     var active = document.querySelector('#groupNav .active');
     if (active) { active.scrollIntoView({ block: 'nearest' }); }
+  }
+
+  /* 組別清單：按「展開」加寬成多欄，點選組別後縮回。不記住狀態，換頁後一律是原本的大小 */
+  function initGroupExpand() {
+    var button = document.getElementById('groupExpand');
+    if (!button) { return; }
+    var sidebar = document.getElementById('sidebar');
+    var list = document.getElementById('groupNav');
+    var label = button.querySelector('[data-expand-label]');
+
+    function setExpanded(expanded) {
+      sidebar.classList.toggle('sidebar-expanded', expanded);
+      sidebar.classList.toggle('sidebar-expanded-wide', expanded && list.children.length > 30);
+      label.textContent = expanded ? '收合' : '展開';
+      if (!expanded) { showCurrentGroup(); }
+    }
+
+    button.addEventListener('click', function () {
+      setExpanded(!sidebar.classList.contains('sidebar-expanded'));
+    });
+    list.addEventListener('click', function (event) {
+      // 按住 Ctrl 或 Shift 是另開分頁或視窗，保持展開才能繼續點選
+      if (event.target.closest('a') && !event.ctrlKey && !event.shiftKey) { setExpanded(false); }
+    });
   }
 
   function initCopy() {
@@ -134,6 +162,7 @@
   initUnsavedWarning();
   initTopicReturn();
   initFilters();
+  initGroupExpand();
   initCopy();
   initAutoSubmit();
 })();

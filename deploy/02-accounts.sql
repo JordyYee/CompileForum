@@ -32,9 +32,8 @@ alter role db_datawriter add member compile_app_rw;
 -- 稽核紀錄只能新增與查看，網站本身不能修改或刪除
 deny update, delete on dbo.AuditLogs to compile_app_rw;
 
--- 組別、主題、帖子都是封存或標示刪除，不會真的刪掉（Users 只會刪除還沒報到的邀請，不在此限）
+-- 組別只會封存，不會真的刪掉。主題、帖子、附件在刪除滿 6 個月後由網站永久刪除，所以需要刪除權限
+-- （Users 只會刪除還沒報到的邀請）
 deny delete on dbo.Groups to compile_app_rw;
-deny delete on dbo.Topics to compile_app_rw;
-deny delete on dbo.Posts to compile_app_rw;
 deny insert, update, delete on dbo.__EFMigrationsHistory to compile_app_rw;
 go

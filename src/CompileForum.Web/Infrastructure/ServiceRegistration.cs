@@ -51,6 +51,8 @@ public static class ServiceRegistration
         services.AddScoped<TopicQueries>();
         services.AddScoped<PostingService>();
         services.AddScoped<ModerationService>();
+        services.AddScoped<TrashCleanupService>();
+        services.AddHostedService<TrashCleaner>();
         services.AddScoped<BatchUploadService>();
 
         services.AddScoped<MemberQueries>();

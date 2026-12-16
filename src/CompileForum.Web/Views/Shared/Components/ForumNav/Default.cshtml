@@ -4,12 +4,22 @@
   var currentGroupId = ViewData["GroupId"] as int?;
   string? Active(string name) => controller == name ? "active" : null;
   string? Current(string name) => controller == name ? "page" : null;
+  // 組別超過這個數量，清單就可能需要捲動，才顯示「展開」
+  const int ExpandThreshold = 8;
 }
 <a class="nav-link @Active("Batch")" aria-current="@Current("Batch")" asp-controller="Batch" asp-action="Index" asp-route-groupId="@currentGroupId">
   <i class="bi bi-files" aria-hidden="true"></i> 批次上傳
 </a>
 
-<h2 class="sidebar-heading">組別討論區</h2>
+<div class="sidebar-heading-row">
+  <h2 class="sidebar-heading">組別討論區</h2>
+  @if (Model.Groups.Count > ExpandThreshold)
+  {
+    <button type="button" id="groupExpand" class="btn btn-link btn-sm d-none d-lg-inline-block" aria-controls="groupNav">
+      <span data-expand-label>展開</span><span class="visually-hidden">組別清單</span>
+    </button>
+  }
+</div>
 @if (Model.Groups.Count > 12)
 {
   <input type="search" class="form-control form-control-sm mb-2" placeholder="篩選組別" aria-label="篩選組別" data-filter-target="#groupNav">
@@ -40,9 +50,12 @@
   }
   <a class="nav-link @Active("EmailList")" aria-current="@Current("EmailList")" asp-controller="EmailList" asp-action="Index"><i class="bi bi-at" aria-hidden="true"></i> 信箱清單</a>
 }
-@if (Model.IsAdmin)
+@if (Model.CanRestore)
 {
   <h2 class="sidebar-heading">系統管理</h2>
-  <a class="nav-link @Active("GroupAdmin")" aria-current="@Current("GroupAdmin")" asp-controller="GroupAdmin" asp-action="Index"><i class="bi bi-diagram-3" aria-hidden="true"></i> 組別管理</a>
+  @if (Model.IsAdmin)
+  {
+    <a class="nav-link @Active("GroupAdmin")" aria-current="@Current("GroupAdmin")" asp-controller="GroupAdmin" asp-action="Index"><i class="bi bi-diagram-3" aria-hidden="true"></i> 組別管理</a>
+  }
   <a class="nav-link @Active("Trash")" aria-current="@Current("Trash")" asp-controller="Trash" asp-action="Index"><i class="bi bi-trash" aria-hidden="true"></i> 已刪除項目</a>
 }

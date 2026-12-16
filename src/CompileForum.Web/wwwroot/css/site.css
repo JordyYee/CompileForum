@@ -72,10 +72,18 @@
 /* 避免小數點進位造成表格出現多餘的垂直捲軸 */
 .table-responsive { overflow-y: hidden; }
 .group-nav { max-height: 50vh; overflow-y: auto; flex-wrap: nowrap; }
+.sidebar-heading-row { display: flex; align-items: baseline; gap: .25rem; }
+.sidebar-heading-row .btn { padding: 0 .25rem; font-size: .8rem; }
 
 @media (min-width: 992px) {
   /* Bootstrap 在大螢幕把 offcanvas 背景設成 transparent !important，這裡必須蓋回來 */
   .site-sidebar { background: var(--site-sidebar) !important; border-right: 1px solid var(--site-border); flex: 0 0 250px; position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; }
+  /* 按「展開」後加寬並改成多欄，右側內容會暫時變窄；組別很多時再加寬 */
+  .sidebar-expanded { flex-basis: 50vw; }
+  .sidebar-expanded-wide { flex-basis: 80vw; }
+  .sidebar-expanded .group-nav { display: block; max-height: none; overflow: visible; columns: 12.75rem; column-gap: .5rem; }
+  .sidebar-expanded .group-nav li { break-inside: avoid; }
+  .sidebar-expanded .group-nav .nav-link { padding-block: .2rem; }
 }
 
 :focus-visible { outline: 3px solid #ffbf47; outline-offset: 1px; }
@@ -96,6 +104,10 @@
 .badge.text-bg-info { background: #e0e7f0 !important; color: #2f4765 !important; }
 .badge.text-bg-secondary { background: #e3e6e1 !important; color: #47504b !important; }
 .badge-pinned { background: #f1e4d3; color: #70431a; }
+.badge-expiring { background: #b02a37; color: #fff; }
+/* 已刪除項目：快要永久刪除 */
+.trash-expiring { --bs-table-bg: #fbe4e6; }
+.trash-expiring > td:first-child { box-shadow: inset 4px 0 0 #b02a37; }
 .dev-notice { margin: 0 0 1rem; padding: .35rem .75rem; background: #fbebc2; border-radius: 6px; color: #684700; font-size: .85rem; }
 
 

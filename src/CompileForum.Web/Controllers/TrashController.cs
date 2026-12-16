@@ -7,14 +7,14 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CompileForum.Web.Controllers;
 
-/// <summary>查看與還原已刪除的主題、帖子</summary>
-[Authorize(Policy = Policies.SystemAdmin)]
-public sealed class TrashController(ModerationService moderation) : Controller
+/// <summary>查看與還原已刪除的主題、帖子。限系統管理員與總覽管理員。</summary>
+[Authorize(Policy = Policies.Restore)]
+public sealed class TrashController(ModerationService moderation, TimeProvider clock) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(bool posts = false, int page = 1, CancellationToken ct = default) => View(posts
-        ? new TrashPage(true, null, await moderation.ListDeletedPostsAsync(page, ct))
-        : new TrashPage(false, await moderation.ListDeletedTopicsAsync(page, ct), null));
+        ? new TrashPage(true, null, await moderation.ListDeletedPostsAsync(page, ct), clock.GetLocalNow().DateTime)
+        : new TrashPage(false, await moderation.ListDeletedTopicsAsync(page, ct), null, clock.GetLocalNow().DateTime));
 
     [HttpPost]
     public async Task<IActionResult> RestoreTopic(int id, CancellationToken ct)

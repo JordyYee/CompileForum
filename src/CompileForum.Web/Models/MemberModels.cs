@@ -161,7 +161,7 @@ public sealed class GroupInput
     [Display(Name = "組長可以增減成員")]
     public bool LeaderCanManageMembers { get; set; }
 
-    [Display(Name = "組長可以置頂、刪除主題與帖子")]
+    [Display(Name = "組長可以置頂主題、刪除帖子")]
     public bool LeaderCanModerate { get; set; }
 
     [Display(Name = "封存這個組別")]
@@ -175,6 +175,6 @@ public sealed record GroupEditPage(GroupInput Input, IReadOnlyList<PersonOption>
 
 public sealed record PersonOption(int Id, string Label);
 
-public sealed record TrashPage(bool ShowPosts, PagedResult<DeletedTopicRow>? Topics, PagedResult<DeletedPostRow>? Posts);
+public sealed record TrashPage(bool ShowPosts, PagedResult<DeletedTopicRow>? Topics, PagedResult<DeletedPostRow>? Posts, DateTime Now);
 
 public sealed record GroupPickerModel(IReadOnlyList<GroupAccess> Groups, int SelectedId);

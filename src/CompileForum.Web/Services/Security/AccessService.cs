@@ -42,8 +42,14 @@ public sealed class UserAccess(int userId, string name, SystemRole role, IReadOn
 
     public static bool CanPost(GroupAccess group) => !group.IsArchived;
 
-    /// <summary>置頂、刪除主題與帖子</summary>
+    /// <summary>置頂主題、刪除帖子</summary>
     public bool CanModerate(GroupAccess group) => IsOverviewOrAdmin || (group.IsLeader && group.LeaderCanModerate);
+
+    /// <summary>刪除整個主題。組長只能刪除帖子。</summary>
+    public bool CanDeleteTopic => IsOverviewOrAdmin;
+
+    /// <summary>查看已刪除項目並還原。組長可以刪除帖子，但不能還原。</summary>
+    public bool CanRestore => IsOverviewOrAdmin;
 
     public bool CanViewMembers(GroupAccess group) => IsAdmin || group.IsLeader;
 

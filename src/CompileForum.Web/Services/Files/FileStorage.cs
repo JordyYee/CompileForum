@@ -11,13 +11,21 @@ public sealed record StoredFileIndexEntry(int AttachmentId, string RelativePath,
 
 /// <summary>
 /// 實體檔案的存取。新檔以亂數命名、依年月分資料夾（SEC-FILE-03），
-/// 每個月份資料夾有一份「檔案索引.csv」對照原始檔名。舊 upload 資料夾只讀取，不寫入。
+/// 每個月份資料夾有一份「檔案索引.csv」對照原始檔名。不會寫入舊 upload 資料夾，
+/// 只有刪除與還原帖子時會搬動裡面的檔案，檔名不變。
 /// </summary>
 public sealed class FileStorage(IOptions<FileStorageOptions> options, TimeProvider clock, ILogger<FileStorage> logger)
 {
     public const string IndexFileName = "檔案索引.csv";
+
+    /// <summary>已刪除帖子的附件存放處，與 upload 資料夾在同一層，裡面的相對路徑和原本相同</summary>
+    public const string TrashFolderName = "WaitToDelete";
+
     private static readonly SemaphoreSlim IndexLock = new(1, 1);
     private readonly FileStorageOptions _options = options.Value;
+
+    /// <summary>刪除、還原與到期清除不可同時搬動檔案</summary>
+    public SemaphoreSlim TrashLock { get; } = new(1, 1);
 
     public async Task<string> SaveAsync(Stream content, string extension, CancellationToken ct)
     {
@@ -45,8 +53,7 @@ public sealed class FileStorage(IOptions<FileStorageOptions> options, TimeProvid
     /// <summary>取得附件的完整路徑；路徑不合法或檔案不存在時回傳 null</summary>
     public string? FindExisting(Attachment attachment)
     {
-        var root = attachment.IsLegacy ? _options.LegacyUploadPath : _options.StoragePath;
-        var fullPath = ResolveInside(root, attachment.RelativePath);
+        var fullPath = ResolveInside(RootOf(attachment), attachment.RelativePath);
 #pragma warning disable CA3003 // 同上，EX-2026-001
         return fullPath is not null && File.Exists(fullPath) ? fullPath : null;
 #pragma warning restore CA3003
@@ -65,6 +72,63 @@ public sealed class FileStorage(IOptions<FileStorageOptions> options, TimeProvid
             File.Delete(fullPath);
         }
     }
+
+    /// <summary>帖子刪除後，把附件移到 WaitToDelete。檔案不存在視為成功；被占用或沒有權限時回傳 false。</summary>
+    public bool MoveToTrash(Attachment attachment) => Move(attachment, FilePath(attachment), TrashPath(attachment));
+
+    /// <summary>還原帖子前，把附件移回原本的位置。回傳值同 MoveToTrash。</summary>
+    public bool MoveBack(Attachment attachment) => Move(attachment, TrashPath(attachment), FilePath(attachment));
+
+    /// <summary>保留期滿，永久刪除附件。只能用在已刪除的帖子。</summary>
+    public bool DeletePermanently(Attachment attachment)
+    {
+        try
+        {
+            foreach (var path in new[] { TrashPath(attachment), FilePath(attachment) })
+            {
+                if (path is not null && File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "無法刪除附件 {AttachmentId} 的檔案", attachment.Id);
+            return false;
+        }
+    }
+
+    private bool Move(Attachment attachment, string? source, string? target)
+    {
+        if (source is null || target is null || !File.Exists(source))
+        {
+            return true;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Move(source, target);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "無法搬移附件 {AttachmentId} 的檔案", attachment.Id);
+            return false;
+        }
+    }
+
+    private string RootOf(Attachment attachment) => attachment.IsLegacy ? _options.LegacyUploadPath : _options.StoragePath;
+
+    private string? FilePath(Attachment attachment) => ResolveInside(RootOf(attachment), attachment.RelativePath);
+
+    private string? TrashPath(Attachment attachment) =>
+        Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(RootOf(attachment))) is { Length: > 0 } parent
+            ? ResolveInside(Path.Combine(parent, TrashFolderName), attachment.RelativePath)
+            : null;
 
     /// <summary>附加到月份資料夾的索引。索引只是備援，寫入失敗不影響發帖。</summary>
     public async Task AppendIndexAsync(IReadOnlyCollection<StoredFileIndexEntry> entries)
@@ -97,6 +161,47 @@ public sealed class FileStorage(IOptions<FileStorageOptions> options, TimeProvid
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             logger.LogWarning(ex, "寫入檔案索引失敗，附件編號 {AttachmentIds}", entries.Select(e => e.AttachmentId));
+        }
+        finally
+        {
+            IndexLock.Release();
+        }
+    }
+
+    /// <summary>永久刪除附件前，移除月份索引裡對應的列。索引被開啟（例如 Excel）而無法寫入時回傳 false。</summary>
+    public async Task<bool> RemoveFromIndexAsync(IReadOnlyCollection<Attachment> attachments)
+    {
+        await IndexLock.WaitAsync();
+        try
+        {
+            foreach (var folder in attachments.Where(a => !a.IsLegacy).GroupBy(a => Path.GetDirectoryName(a.RelativePath) ?? string.Empty))
+            {
+                if (ResolveInside(_options.StoragePath, Path.Combine(folder.Key, IndexFileName)) is not { } path || !File.Exists(path))
+                {
+                    continue;
+                }
+
+                // 每個附件固定一列，開頭是附件編號。用 Latin1 讀寫可以原樣保留其他列的位元組，索引曾用其他編碼另存也不會變成亂碼
+                var prefixes = folder.Select(a => a.Id.ToString(CultureInfo.InvariantCulture) + ",").ToList();
+                var lines = Encoding.Latin1.GetString(await File.ReadAllBytesAsync(path)).Split('\n');
+                var kept = lines.Where(line => !prefixes.Exists(p => line.StartsWith(p, StringComparison.Ordinal))).ToList();
+                if (kept.Count == lines.Length)
+                {
+                    continue;
+                }
+
+                // 先寫到暫存檔再取代，中途停止也不會留下不完整的索引
+                var temporary = path + ".tmp";
+                await File.WriteAllBytesAsync(temporary, Encoding.Latin1.GetBytes(string.Join('\n', kept)));
+                File.Move(temporary, path, overwrite: true);
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "無法更新檔案索引，附件編號 {AttachmentIds}", attachments.Select(a => a.Id));
+            return false;
         }
         finally
         {

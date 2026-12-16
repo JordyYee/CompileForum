@@ -16,8 +16,10 @@ public static class AuditActions
     public const string TopicPinned = "topic.pinned";
     public const string TopicDeleted = "topic.deleted";
     public const string TopicRestored = "topic.restored";
+    public const string TopicPurged = "topic.purged";
     public const string PostDeleted = "post.deleted";
     public const string PostRestored = "post.restored";
+    public const string PostPurged = "post.purged";
     public const string MemberCreated = "member.created";
     public const string MemberUpdated = "member.updated";
     public const string MemberViewed = "member.viewed";

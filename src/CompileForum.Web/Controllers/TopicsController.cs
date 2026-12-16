@@ -131,13 +131,13 @@ public sealed class TopicsController(
     {
         var access = await GetAccessAsync(ct);
         var (topic, group) = await FindTopicAsync(id, access, ct);
-        if (topic is null || group is null || !access.CanModerate(group))
+        if (topic is null || group is null || !access.CanDeleteTopic)
         {
             return NotFound();
         }
 
         await moderation.DeleteTopicAsync(topic, ct);
-        this.FlashSuccess($"已刪除主題「{topic.Subject}」。需要還原時，請聯絡系統管理員。");
+        this.FlashSuccess($"已刪除主題「{topic.Subject}」。需要還原時，請在 {TrashRetention.Months} 個月內聯絡管理員。");
         return RedirectToAction(nameof(Index), new { groupId = group.Id });
     }
 
@@ -151,7 +151,7 @@ public sealed class TopicsController(
             return NotFound();
         }
 
-        this.Flash(await moderation.DeletePostAsync(post, ct), "已刪除帖子。需要還原時，請聯絡系統管理員。");
+        this.Flash(await moderation.DeletePostAsync(post, ct), $"已刪除帖子。需要還原時，請在 {TrashRetention.Months} 個月內聯絡管理員。");
         return RedirectToAction(nameof(Details), new { id = post.TopicId });
     }
 
@@ -159,7 +159,7 @@ public sealed class TopicsController(
     {
         var posts = await queries.ListPostsAsync(topic.Id, page, ct);
         await queries.MarkReadAsync(topic.Id, access.UserId, topic.LastPostAt, ct);
-        return new TopicDetailsPage(topic.Id, topic.Subject, topic.PinOrder is not null, group, posts, reply, UserAccess.CanPost(group), access.CanModerate(group));
+        return new TopicDetailsPage(topic.Id, topic.Subject, topic.PinOrder is not null, group, posts, reply, UserAccess.CanPost(group), access.CanModerate(group), access.CanDeleteTopic);
     }
 
     /// <summary>SEC-AZ-03：主題不存在與沒有權限都回傳 null，呼叫端一律回應 404</summary>

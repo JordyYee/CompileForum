@@ -1,0 +1,9 @@
+@model TrashRetention?
+@if (Model is not null)
+{
+  @Model.ExpiresAt.ToString("yyyy-MM-dd")
+  @if (Model.IsNearExpiry)
+  {
+    <span class="badge badge-expiring ms-1">@(Model.DaysLeft > 0 ? $"剩 {Model.DaysLeft} 天" : "即將刪除")</span>
+  }
+}

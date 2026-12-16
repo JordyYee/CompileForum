@@ -80,7 +80,7 @@ public sealed class AccessControlTests(ForumFactory factory)
     {
         var client = await factory.SignInAsync(userName);
 
-        foreach (var url in new[] { "/GroupAdmin", "/GroupAdmin/Create", $"/GroupAdmin/Edit/{Data.GroupAId}", "/Trash", $"/Members/Edit/{Data.Users["member-a"]}" })
+        foreach (var url in new[] { "/GroupAdmin", "/GroupAdmin/Create", $"/GroupAdmin/Edit/{Data.GroupAId}", $"/Members/Edit/{Data.Users["member-a"]}" })
         {
             var response = await client.GetAsync(url);
             Assert.True(response.StatusCode == HttpStatusCode.Redirect && response.Headers.Location!.ToString().Contains("AccessDenied", StringComparison.Ordinal), $"{url} 回應 {response.StatusCode}");
@@ -89,6 +89,32 @@ public sealed class AccessControlTests(ForumFactory factory)
         var role = await client.PostFormAsync($"/Members/ChangeRole/{Data.Users[userName]}", ("role", "Admin"));
         Assert.Contains("AccessDenied", role.Headers.Location!.ToString(), StringComparison.Ordinal);
         Assert.NotEqual(SystemRole.Admin, await factory.WithDbAsync(db => db.Users.Where(u => u.UserName == userName).Select(u => u.Role).SingleAsync()));
+    }
+
+    [Theory]
+    [InlineData("leader-a")]
+    [InlineData("member-a")]
+    public async Task 已刪除項目_組長與組員_不能查看也不能還原(string userName)
+    {
+        var client = await factory.SignInAsync(userName);
+        var topicId = await factory.WithDbAsync(async db =>
+        {
+            var topic = new Topic { GroupId = Data.GroupAId, Subject = "不能還原 " + userName, CreatedById = Data.Users["member-a"], IsDeleted = true };
+            db.Topics.Add(topic);
+            await db.SaveChangesAsync();
+            return topic.Id;
+        });
+
+        HttpResponseMessage[] responses =
+        [
+            await client.GetAsync("/Trash"),
+            await client.PostFormAsync($"/Trash/RestoreTopic/{topicId}"),
+            await client.PostFormAsync("/Trash/RestorePost/1"),
+        ];
+
+        Assert.All(responses, r => Assert.Contains("AccessDenied", r.Headers.Location!.ToString(), StringComparison.Ordinal));
+        Assert.False(await factory.WithDbAsync(db => db.Topics.AnyAsync(t => t.Id == topicId)));
+        Assert.DoesNotContain("href=\"/Trash\"", await client.GetHtmlAsync($"/Topics?groupId={Data.GroupAId}"), StringComparison.Ordinal);
     }
 
     [Fact]

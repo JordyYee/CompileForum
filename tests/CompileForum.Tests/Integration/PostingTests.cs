@@ -160,7 +160,7 @@ public sealed class PostingTests(ForumFactory factory)
     }
 
     [Fact]
-    public async Task 刪除與還原_重新計算回覆數_主文不能單獨刪除()
+    public async Task 刪除與還原_重新計算回覆數_主文不能單獨刪除_組長不能刪除主題()
     {
         var leader = await factory.SignInAsync("leader-a");
         var admin = await factory.SignInAsync("admin");
@@ -177,7 +177,9 @@ public sealed class PostingTests(ForumFactory factory)
         await admin.PostFormAsync($"/Trash/RestorePost/{posts[1]}");
         Assert.True(await factory.WithDbAsync(db => db.Topics.AnyAsync(t => t.Id == topicId && t.ReplyCount == 1 && t.LastReplyById == Data.Users["leader-a"])));
 
-        await leader.PostFormAsync($"/Topics/Delete/{topicId}");
+        Assert.Equal(HttpStatusCode.NotFound, (await leader.PostFormAsync($"/Topics/Delete/{topicId}")).StatusCode);
+        Assert.DoesNotContain("刪除主題", await leader.GetHtmlAsync($"/Topics/Details/{topicId}"), StringComparison.Ordinal);
+        await admin.PostFormAsync($"/Topics/Delete/{topicId}");
         Assert.Equal(HttpStatusCode.NotFound, (await leader.GetAsync($"/Topics/Details/{topicId}")).StatusCode);
         Assert.Contains("刪除還原測試", await admin.GetHtmlAsync("/Trash"), StringComparison.Ordinal);
 

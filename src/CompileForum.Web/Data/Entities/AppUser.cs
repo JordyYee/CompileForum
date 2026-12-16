@@ -8,7 +8,7 @@ public enum SystemRole
     /// <summary>一般成員（舊系統沒有 Supervisor 資料）</summary>
     Member = 0,
 
-    /// <summary>總覽管理員（舊 authority 1）：看所有組別、置頂、刪除主題與帖子</summary>
+    /// <summary>總覽管理員（舊 authority 1）：看所有組別、置頂、刪除與還原主題、帖子</summary>
     Overview = 1,
 
     /// <summary>系統管理員（舊 authority 2、3）：全部功能</summary>

@@ -22,11 +22,11 @@ public sealed class FileStorageOptions
 {
     public const string Section = "FileStorage";
 
-    /// <summary>舊網站的 upload 資料夾，只讀取</summary>
+    /// <summary>舊網站的 upload 資料夾。刪除與還原帖子時會搬動裡面的檔案，需要讀寫權限。</summary>
     [Required]
     public string LegacyUploadPath { get; set; } = string.Empty;
 
-    /// <summary>新檔案存放的資料夾</summary>
+    /// <summary>新檔案存放的資料夾。同一層會建立 WaitToDelete，存放已刪除帖子的附件。</summary>
     [Required]
     public string StoragePath { get; set; } = string.Empty;
 

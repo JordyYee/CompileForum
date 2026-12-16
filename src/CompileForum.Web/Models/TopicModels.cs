@@ -16,7 +16,7 @@ public sealed record StatusPage(int Code, string Title, string Message, string? 
 public sealed record TopicListPage(GroupAccess Group, PagedResult<TopicRow> Topics, string? Search, string Sort, bool CanPost);
 
 public sealed record TopicDetailsPage(
-    int Id, string Subject, bool IsPinned, GroupAccess Group, PagedResult<PostView> Posts, ReplyInput Reply, bool CanPost, bool CanModerate)
+    int Id, string Subject, bool IsPinned, GroupAccess Group, PagedResult<PostView> Posts, ReplyInput Reply, bool CanPost, bool CanModerate, bool CanDeleteTopic)
 {
     public IReadOnlyList<AttachmentView> StagedFiles { get; init; } = [];
 }

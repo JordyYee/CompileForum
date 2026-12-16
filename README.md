@@ -92,7 +92,7 @@ dotnet run --project src/CompileForum.Migrator -- migrate "--source=Server=.\SQL
 dotnet run --project src/CompileForum.Migrator -- verify-files "--target=<新資料庫連線字串>" "--upload=<舊網站 upload 資料夾>"
 ```
 
-列出資料庫有紀錄但資料夾沒有的檔案，以及大小不同的檔案。舊檔案的實體檔名是「編號_原始檔名」（例如 `316039_T0459_001_佛說文殊悔過經.docx`），複製 upload 資料夾時**不可以改檔名**。舊檔案留在原資料夾，以唯讀方式使用，不改名也不搬動。
+列出資料庫有紀錄但資料夾沒有的檔案，以及大小不同的檔案。舊檔案的實體檔名是「編號_原始檔名」（例如 `316039_T0459_001_佛說文殊悔過經.docx`），複製 upload 資料夾時**不可以改檔名**。舊檔案留在原資料夾，不改名；只有刪除帖子時會移到 `WaitToDelete`，還原時移回。
 
 連線字串含密碼時，改用環境變數 `COMPILE_MIGRATOR_SOURCE`、`COMPILE_MIGRATOR_TARGET`。
 
@@ -113,12 +113,13 @@ dotnet run --project src/CompileForum.Migrator -- verify-files "--target=<新資
 
    SQL Server 需要開啟「SQL Server 及 Windows 驗證模式」。網站啟動時不會自動變更資料表結構。
 
-2. **資料夾**：準備下列三個資料夾，都不可以放在網站目錄內。
+2. **資料夾**：準備下列資料夾，都不可以放在網站目錄內。
 
    | 設定 | 網站帳號的權限 |
    |---|---|
-   | `FileStorage__LegacyUploadPath`（舊 upload） | 唯讀 |
+   | `FileStorage__LegacyUploadPath`（舊 upload） | 讀寫 |
    | `FileStorage__StoragePath`（新檔案） | 讀寫 |
+   | 上面兩個資料夾**同一層**的 `WaitToDelete`（已刪除帖子的附件） | 讀寫。請先建立好；沒有時網站會自動建立，但需要上一層資料夾的寫入權限 |
    | `DataProtection__KeysPath`（登入金鑰） | 讀寫，其他人不可讀 |
 
 3. **網站**：安裝 ASP.NET Core 10 Hosting Bundle，發佈後放進 IIS，並綁定 HTTPS 憑證。
@@ -129,7 +130,7 @@ dotnet run --project src/CompileForum.Migrator -- verify-files "--target=<新資
 
 4. **設定**：在 IIS 應用程式集區設定環境變數，項目見 `src/CompileForum.Web/appsettings.Example.json`。密碼不要寫進任何檔案。`AllowedHosts` 沒有設定網域時，網站會拒絕啟動。
 
-5. **備份**：每天備份資料庫、`StoragePath` 和 `KeysPath`，並複製到另一台電腦。每季至少試還原一次。
+5. **備份**：每天備份資料庫、`StoragePath`、`LegacyUploadPath`、`WaitToDelete` 和 `KeysPath`，並複製到另一台電腦。每季至少試還原一次。
 
 ### 正式切換
 
@@ -146,6 +147,7 @@ dotnet run --project src/CompileForum.Migrator -- verify-files "--target=<新資
 |---|---|---|
 | 7.2 新檔案用原始檔名存放 | 用隨機檔名存放，每個月份資料夾有「檔案索引.csv」對照原始檔名；下載時仍是完整的原始檔名 | SECURITY_BOUNDARY SEC-FILE-03 禁止用使用者提供的檔名存檔 |
 | 批次上傳依經號、卷號比對 | 經號是其他藏經（如 C1001）時，另外用經名和卷號比對 | 舊檔名中常見，正確率由約 86% 提高到 96% |
+| 刪除帖子只是不顯示 | 附件移到 `WaitToDelete`，滿 6 個月連同主題、帖子永久刪除，期間內管理員可以還原 | 使用者 2026-12-16 要求 |
 | 組別刪除 | 改為封存，可以取消 | 避免主題與檔案一起消失 |
 | — | 增加「稽核紀錄」資料表，記錄登入以外的重要操作 | SECURITY_BOUNDARY 的稽核要求 |
 | — | 停權、復權、變更角色只有系統管理員可以做 | 規劃第 6 節沒有明確列出，採較嚴格的作法 |
