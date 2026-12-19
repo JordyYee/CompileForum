@@ -11,19 +11,19 @@ public sealed class PostingTests(ForumFactory factory)
     private TestData Data => factory.Data;
 
     [Fact]
-    public async Task 發新主題_五十個附件_全部關聯到同一則帖子且下載檔名完整()
+    public async Task 發新主題_十個附件_全部關聯到同一則帖子且下載檔名完整()
     {
         var client = await factory.SignInAsync("member-a");
         var ids = new List<int>();
-        for (var i = 1; i <= 50; i++)
+        for (var i = 1; i <= 10; i++)
         {
             ids.Add(await client.UploadOkAsync($"T0310_{i:000}_大寶積經-師審確.docx"));
         }
 
-        var topicId = await CreateTopicAsync(client, "T0310大寶積經001 五十個附件", [.. ids]);
+        var topicId = await CreateTopicAsync(client, "T0310大寶積經001 十個附件", [.. ids]);
 
         var files = await factory.WithDbAsync(db => db.Attachments.Where(a => a.Post!.TopicId == topicId).ToListAsync());
-        Assert.Equal(50, files.Count);
+        Assert.Equal(10, files.Count);
         Assert.Single(files.Select(f => f.PostId).Distinct());
         Assert.All(files, f => Assert.DoesNotContain("大寶積經", f.RelativePath, StringComparison.Ordinal));
         var download = await client.GetAsync($"/Files/Download/{ids[0]}");
@@ -35,14 +35,14 @@ public sealed class PostingTests(ForumFactory factory)
     }
 
     [Fact]
-    public async Task 發新主題_超過五十個附件_不送出()
+    public async Task 發新主題_超過十個附件_不送出()
     {
         var client = await factory.SignInAsync("member-a");
 
         var response = await client.PostFormAsync("/Topics/Create",
-            [("Input.GroupId", Data.GroupAId), ("Input.Subject", "超過上限"), .. Enumerable.Range(1, 51).Select(i => ("Input.AttachmentIds", (object?)i))]);
+            [("Input.GroupId", Data.GroupAId), ("Input.Subject", "超過上限"), .. Enumerable.Range(1, 11).Select(i => ("Input.AttachmentIds", (object?)i))]);
 
-        Assert.Contains("一次最多 50 個檔案", await ReadHtmlAsync(response), StringComparison.Ordinal);
+        Assert.Contains("一次最多 10 個檔案", await ReadHtmlAsync(response), StringComparison.Ordinal);
         Assert.False(await factory.WithDbAsync(db => db.Topics.AnyAsync(t => t.Subject == "超過上限")));
     }
 

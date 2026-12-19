@@ -84,7 +84,9 @@ dotnet run --project src/CompileForum.Migrator -- migrate "--source=Server=.\SQL
 - `--production`：正式搬移，保留真實資料。
 
 結束時會列出與規劃 9.1 節相對應的筆數核對；沒有對應到帖子的舊附件，會另外輸出成 CSV。
-**舊密碼不搬移。** 既有成員要從網站的「忘記帳號或密碼」，或管理員在「未報到成員」寄出的通知信，重新設定密碼。
+**`--production` 會搬移舊密碼**：舊系統存的是明碼，搬移時加密後存入，成員可以繼續用舊帳號、舊密碼登入（專案負責人 2026-12-19 決定，SECURITY_BOUNDARY EX-2026-007）。核對報表會比對密碼筆數，並隨機抽 20 位確認舊密碼能通過驗證。`--mask` 不搬密碼。沒有密碼的成員，從「忘記帳號或密碼」或「未報到成員」的通知信設定。
+
+注意：舊系統比對密碼**不分大小寫**（資料庫定序的關係），新網站有分。習慣用不同大小寫輸入的人會登入失敗，請改用「忘記帳號或密碼」。
 
 ### 3. 核對實體檔案
 
@@ -108,16 +110,16 @@ dotnet run --project src/CompileForum.Migrator -- verify-files "--target=<新資
    sqlcmd -S .\SQLEXPRESS -E -C -I -b -f 65001 -d CompileForum -i deploy\01-schema.sql
    ```
    ```powershell
-   sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -v DatabaseName=CompileForum AppPassword="<新產生的密碼>" -i deploy\02-accounts.sql
+   sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -v DatabaseName=CompileForum -i deploy\02-accounts.sql
    ```
 
-   SQL Server 需要開啟「SQL Server 及 Windows 驗證模式」。網站啟動時不會自動變更資料表結構。
+   網站用 Windows 驗證連線，不需要資料庫密碼：IIS 應用程式集區的識別設為 **NetworkService**，`02-accounts.sql` 讓 `NT AUTHORITY\NETWORK SERVICE` 只能讀寫這個資料庫（為了和公司其他系統一致，見 SECURITY_BOUNDARY EX-2026-006）。網站啟動時不會自動變更資料表結構。
 
 2. **資料夾**：準備下列資料夾，都不可以放在網站目錄內。
 
    | 設定 | 網站帳號的權限 |
    |---|---|
-   | `FileStorage__LegacyUploadPath`（舊 upload） | 讀寫 |
+   | `FileStorage__LegacyUploadPath`（舊 upload） | 讀寫。網站帳號是 `NETWORK SERVICE` |
    | `FileStorage__StoragePath`（新檔案） | 讀寫 |
    | 上面兩個資料夾**同一層**的 `WaitToDelete`（已刪除帖子的附件） | 讀寫。請先建立好；沒有時網站會自動建立，但需要上一層資料夾的寫入權限 |
    | `DataProtection__KeysPath`（登入金鑰） | 讀寫，其他人不可讀 |
@@ -128,7 +130,7 @@ dotnet run --project src/CompileForum.Migrator -- verify-files "--target=<新資
    dotnet publish src/CompileForum.Web -c Release -o publish
    ```
 
-4. **設定**：在 IIS 應用程式集區設定環境變數，項目見 `src/CompileForum.Web/appsettings.Example.json`。密碼不要寫進任何檔案。`AllowedHosts` 沒有設定網域時，網站會拒絕啟動。
+4. **設定**：在 IIS 應用程式集區設定環境變數，項目見 `src/CompileForum.Web/appsettings.Example.json`。連線字串為 `Server=<主機>;Database=CompileForum;Integrated Security=True;Encrypt=True;TrustServerCertificate=True`。密碼不要寫進任何檔案。`AllowedHosts` 沒有設定網域時，網站會拒絕啟動。
 
 5. **備份**：每天備份資料庫、`StoragePath`、`LegacyUploadPath`、`WaitToDelete` 和 `KeysPath`，並複製到另一台電腦。每季至少試還原一次。
 
@@ -147,6 +149,7 @@ dotnet run --project src/CompileForum.Migrator -- verify-files "--target=<新資
 |---|---|---|
 | 7.2 新檔案用原始檔名存放 | 用隨機檔名存放，每個月份資料夾有「檔案索引.csv」對照原始檔名；下載時仍是完整的原始檔名 | SECURITY_BOUNDARY SEC-FILE-03 禁止用使用者提供的檔名存檔 |
 | 批次上傳依經號、卷號比對 | 經號是其他藏經（如 C1001）時，另外用經名和卷號比對 | 舊檔名中常見，正確率由約 86% 提高到 96% |
+| 單一檔案 50 MB、一次最多 50 個檔案 | 單一檔案 15 MB、一次最多 10 個檔案（發帖和批次上傳都是） | 使用者 2026-12-19 要求，避免占用主機流量。2020 年以後最大的附件約 10.7 MB，每帖最多 4 個 |
 | 刪除帖子只是不顯示 | 附件移到 `WaitToDelete`，滿 6 個月連同主題、帖子永久刪除，期間內管理員可以還原 | 使用者 2026-12-16 要求 |
 | 組別刪除 | 改為封存，可以取消 | 避免主題與檔案一起消失 |
 | — | 增加「稽核紀錄」資料表，記錄登入以外的重要操作 | SECURITY_BOUNDARY 的稽核要求 |

@@ -7,7 +7,7 @@ using CompileForum.Web.Services.Security;
 
 namespace CompileForum.Web.Models;
 
-/// <summary>成員資料的建議選項，沿用舊系統。欄位可以自行輸入其他內容。</summary>
+/// <summary>成員資料的選項，沿用舊系統。稱謂、班別用下拉式選單，上課時間、地點仍可自行輸入其他內容。</summary>
 public static class MemberOptions
 {
     public static readonly string[] Honorifics = ["師兄", "師姐", "法師", "親教師", "助教"];
@@ -19,6 +19,10 @@ public static class MemberOptions
 
     public static readonly string[] ClassRooms =
         ["第一講堂(九樓)", "第二講堂(十樓)", "第三講堂(五樓)", "台中講堂", "台南講堂", "新竹講堂", "高雄講堂", "美國洛杉磯共修處"];
+
+    /// <summary>下拉式選單的選項。目前的值不在選項中時（例如舊資料的「理事長」）放在最後，避免一儲存就被清掉。</summary>
+    public static IReadOnlyList<string> WithCurrent(IReadOnlyList<string> options, string? current) =>
+        string.IsNullOrWhiteSpace(current) || options.Contains(current) ? options : [.. options, current];
 
     public static string RoleName(SystemRole role) => role switch
     {

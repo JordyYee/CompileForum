@@ -31,11 +31,11 @@ public sealed class FileStorageOptions
     public string StoragePath { get; set; } = string.Empty;
 
     [Range(1, 1024)]
-    public int MaxFileSizeMb { get; set; } = 50;
+    public int MaxFileSizeMb { get; set; } = 15;
 
     /// <summary>一次最多可附的檔案數（一則帖子或一次批次上傳）</summary>
     [Range(1, 500)]
-    public int MaxFilesPerSubmit { get; set; } = 50;
+    public int MaxFilesPerSubmit { get; set; } = 10;
 
     /// <summary>允許的副檔名。只能是系統認得檔頭的格式，見 FileTypeValidator。</summary>
     [MinLength(1)]

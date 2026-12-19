@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using CompileForum.Web.Data.Entities;
 using CompileForum.Web.Services.Sutras;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using static CompileForum.Migrator.SqlReading;
 
@@ -10,7 +11,8 @@ namespace CompileForum.Migrator;
 
 /// <summary>
 /// 把舊資料庫搬到新資料庫（規劃第 9 節）。只讀取舊資料庫；新資料庫必須是空的。
-/// 全部在一個交易中完成，中途失敗不會留下一半的資料。密碼、電話、學歷、職業不搬。
+/// 全部在一個交易中完成，中途失敗不會留下一半的資料。電話、學歷、職業不搬。
+/// 舊密碼是明碼，正式搬移時用網站相同的方式加密後存入，成員可以繼續用舊密碼登入（EX-2026-007）；--mask 不搬密碼。
 /// </summary>
 public sealed class LegacyMigration(string sourceConnection, string targetConnection, bool mask, string outputFolder)
 {
@@ -45,7 +47,7 @@ public sealed class LegacyMigration(string sourceConnection, string targetConnec
 
         await WriteUnlinkedAttachmentsAsync(source);
         Console.WriteLine($"搬移完成，耗時 {timer.Elapsed:hh\\:mm\\:ss}");
-        return await MigrationVerifier.RunAsync(source, target);
+        return await MigrationVerifier.RunAsync(source, target, passwordsMigrated: !mask);
     }
 
     private async Task CopyUsersAsync(SqlConnection source, BulkWriter writer)
@@ -60,6 +62,7 @@ public sealed class LegacyMigration(string sourceConnection, string targetConnec
             var userName = registered ? (mask ? DataMasker.UserName(id) : loginId) : null;
             var email = Clean(r, 8, 256);
             var email2 = Clean(r, 9, 256);
+            var password = registered && !mask && !r.IsDBNull(15) ? r.GetString(15).TrimEnd(' ') : string.Empty;
             if (mask)
             {
                 email = email is null ? null : DataMasker.Email(id);
@@ -72,16 +75,22 @@ public sealed class LegacyMigration(string sourceConnection, string targetConnec
                 userName, Normalize(userName), email, Normalize(email), false, email2,
                 Clean(r, 7, 40), Clean(r, 10, 40), Clean(r, 11, 40), Clean(r, 12, 40),
                 (byte)ToRole(r.GetInt32(13)), registered, suspended, suspended ? now : null, r.IsDBNull(14) ? null : r.GetDateTime(14), now,
-                Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString(), false, true, 0,
+                Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString(), false, true, 0, password.Length == 0 ? null : password,
             };
         }).ToListAsync();
+
+        // 明碼只留在記憶體中，寫入前換成雜湊值。每筆約 0.1 秒，平行處理
+        var hasher = new PasswordHasher<AppUser>();
+        var template = new AppUser { DisplayName = string.Empty };
+        Parallel.ForEach(rows, row => row[^1] = row[^1] is string plain ? hasher.HashPassword(template, plain) : null);
+        Console.WriteLine($"搬移密碼 {rows.Count(row => row[^1] is not null):N0} 筆");
         await writer.WriteAsync("Users",
         [
             ("Id", typeof(int)), ("DisplayName", typeof(string)), ("Honorific", typeof(string)), ("MemberNo", typeof(string)),
             ("UserName", typeof(string)), ("NormalizedUserName", typeof(string)), ("Email", typeof(string)), ("NormalizedEmail", typeof(string)), ("EmailConfirmed", typeof(bool)), ("Email2", typeof(string)),
             ("ClassName", typeof(string)), ("Teacher", typeof(string)), ("ClassTime", typeof(string)), ("ClassRoom", typeof(string)),
             ("Role", typeof(byte)), ("IsRegistered", typeof(bool)), ("IsSuspended", typeof(bool)), ("SuspendedAt", typeof(DateTime)), ("LastLoginAt", typeof(DateTime)), ("CreatedAt", typeof(DateTime)),
-            ("SecurityStamp", typeof(string)), ("ConcurrencyStamp", typeof(string)), ("TwoFactorEnabled", typeof(bool)), ("LockoutEnabled", typeof(bool)), ("AccessFailedCount", typeof(int)),
+            ("SecurityStamp", typeof(string)), ("ConcurrencyStamp", typeof(string)), ("TwoFactorEnabled", typeof(bool)), ("LockoutEnabled", typeof(bool)), ("AccessFailedCount", typeof(int)), ("PasswordHash", typeof(string)),
         ], rows);
     }
 

@@ -94,6 +94,27 @@ public sealed class BatchUploadTests(ForumFactory factory)
         Assert.True(await factory.WithDbAsync(db => db.Attachments.AnyAsync(a => a.Id == file && a.PostId == null)));
     }
 
+    [Fact]
+    public async Task 送出_超過十個檔案_全部不送出並說明原因()
+    {
+        var client = await factory.SignInAsync("member-a");
+        var files = new List<int>();
+        for (var i = 1; i <= 11; i++)
+        {
+            files.Add(await client.UploadOkAsync($"批次{i}.docx"));
+        }
+
+        var response = await client.PostJsonAsync("/Batch/Submit", new
+        {
+            groupId = Data.GroupAId,
+            items = files.Select(id => new { attachmentId = id, subject = "超過十個的批次" }).ToArray(),
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("一次最多 10 個檔案", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.False(await factory.WithDbAsync(db => db.Topics.AnyAsync(t => t.Subject == "超過十個的批次")));
+    }
+
     private Task<int> AddTopicAsync(string subject) => factory.WithDbAsync(async db =>
     {
         var topic = new Topic { GroupId = Data.GroupAId, Subject = subject, SutraNo = "T0423", VolumeNo = 1, CreatedAt = DateTime.Now.AddDays(-1), LastPostAt = DateTime.Now.AddDays(-1) };

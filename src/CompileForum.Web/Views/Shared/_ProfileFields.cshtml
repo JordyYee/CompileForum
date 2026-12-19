@@ -3,7 +3,10 @@
 <div class="row g-3">
   <div class="col-md-6">
     <label asp-for="Honorific" class="form-label"></label>
-    <input asp-for="Honorific" class="form-control" list="honorificOptions">
+    <select asp-for="Honorific" class="form-select">
+      <option value="">請選擇</option>
+      @foreach (var o in MemberOptions.WithCurrent(MemberOptions.Honorifics, Model.Honorific)) { <option value="@o">@o</option> }
+    </select>
     <span asp-validation-for="Honorific" class="text-danger small"></span>
   </div>
   <div class="col-md-6">
@@ -23,7 +26,10 @@
   </div>
   <div class="col-md-6">
     <label asp-for="ClassName" class="form-label"></label>
-    <input asp-for="ClassName" class="form-control" list="classNameOptions">
+    <select asp-for="ClassName" class="form-select">
+      <option value="">請選擇</option>
+      @foreach (var o in MemberOptions.WithCurrent(MemberOptions.ClassNames, Model.ClassName)) { <option value="@o">@o</option> }
+    </select>
     <span asp-validation-for="ClassName" class="text-danger small"></span>
   </div>
   <div class="col-md-6">
@@ -42,7 +48,5 @@
     <span asp-validation-for="ClassRoom" class="text-danger small"></span>
   </div>
 </div>
-<datalist id="honorificOptions">@foreach (var o in MemberOptions.Honorifics) { <option value="@o"></option> }</datalist>
-<datalist id="classNameOptions">@foreach (var o in MemberOptions.ClassNames) { <option value="@o"></option> }</datalist>
 <datalist id="classTimeOptions">@foreach (var o in MemberOptions.ClassTimes) { <option value="@o"></option> }</datalist>
 <datalist id="classRoomOptions">@foreach (var o in MemberOptions.ClassRooms) { <option value="@o"></option> }</datalist>

@@ -167,6 +167,26 @@ public sealed partial class AccountTests(ForumFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Profile")).StatusCode);
     }
 
+    [Fact]
+    public async Task 個人資料_稱謂與班別是下拉式選單_選項外的舊值仍保留並選取()
+    {
+        var id = await AddUserAsync("profile-select-test");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var user = await users.FindByIdAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            user!.Honorific = "理事長";
+            user.ClassName = "增上班";
+            await users.UpdateAsync(user);
+        }
+
+        var html = WebUtility.HtmlDecode(await (await factory.SignInAsync("profile-select-test")).GetHtmlAsync("/Profile"));
+
+        Assert.Matches("""<select[^>]*name="Input.Honorific"[^>]*>[\s\S]*?<option value="親教師">[\s\S]*?<option(?=[^>]*selected)[^>]*value="理事長"[^>]*>""", html);
+        Assert.Matches("""<select[^>]*name="Input.ClassName"[^>]*>[\s\S]*?<option(?=[^>]*selected)[^>]*value="增上班"[^>]*>""", html);
+        Assert.DoesNotContain("<datalist id=\"honorificOptions\"", html, StringComparison.Ordinal);
+    }
+
     private static async Task<string> ReadErrorAsync(HttpResponseMessage response) =>
         ErrorPattern().Match(WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync())).Groups[1].Value.Trim();
 

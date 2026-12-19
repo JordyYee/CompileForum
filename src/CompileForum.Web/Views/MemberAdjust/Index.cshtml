@@ -78,8 +78,10 @@
             </div>
             <div class="col-md-2">
               <label asp-for="Input.Honorific" class="form-label"></label>
-              <input asp-for="Input.Honorific" class="form-control" list="honorificOptions" autocomplete="off">
-              <datalist id="honorificOptions">@foreach (var o in MemberOptions.Honorifics) { <option value="@o"></option> }</datalist>
+              <select asp-for="Input.Honorific" class="form-select">
+                <option value="">請選擇</option>
+                @foreach (var o in MemberOptions.Honorifics) { <option value="@o">@o</option> }
+              </select>
               <span asp-validation-for="Input.Honorific" class="text-danger small"></span>
             </div>
             <div class="col-md-4">

@@ -7,9 +7,13 @@ internal static class LegacySql
         select p.ID, cast(isnull(p.lockout, 0) as bit), cast(isnull(p.adjusted, 0) as int), p.login_id, p.name, p.special, p.idno, p.class, p.email1, p.email2,
                p.teacher, p.class_time, p.class_room,
                isnull((select max(cast(s.authority as int)) from Supervisor s where s.person_id = p.ID), 0),
-               (select max(l.login_time) from LoginTime l where l.person_id = p.ID)
+               (select max(l.login_time) from LoginTime l where l.person_id = p.ID),
+               p.login_password
         from Person p order by p.ID
         """;
+
+    /// <summary>可以搬移密碼的成員：已報到、有登入帳號、有密碼。舊系統比對密碼時忽略結尾的空白，len 也一樣</summary>
+    public const string PasswordCondition = "isnull(adjusted, 0) > 0 and len(ltrim(rtrim(isnull(login_id, '')))) > 0 and len(isnull(login_password, '')) > 0";
 
     public const string Groups = """
         select g.id, g.name, parent.id, leader.ID, deputy.ID, cast(isnull(g.can_add_remove_member, 0) as bit), cast(isnull(g.can_remove_article, 0) as bit)
