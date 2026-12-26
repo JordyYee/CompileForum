@@ -4,12 +4,23 @@ using CompileForum.Web.Services.Discussions;
 using CompileForum.Web.Services.Security;
 using CompileForum.Web.Services.Sutras;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Options;
 
 namespace CompileForum.Web.Controllers;
 
 /// <summary>批次上傳：比對、搜尋主題、一次送出。檔案本身由 UploadsController 接收。</summary>
-public sealed class BatchController(BatchUploadService batch, IAccessService accessService) : ForumController(accessService)
+public sealed class BatchController(BatchUploadService batch, IAccessService accessService, IOptions<SiteOptions> site) : ForumController(accessService)
 {
+    /// <summary>功能關閉時整個控制器都回應 404，只藏按鈕的話，知道網址的人仍然可以使用</summary>
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (!site.Value.BatchUploadEnabled)
+        {
+            context.Result = NotFound();
+        }
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index(int? groupId, CancellationToken ct)
     {

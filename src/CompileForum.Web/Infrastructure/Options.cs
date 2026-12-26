@@ -16,6 +16,9 @@ public sealed class SiteOptions
     /// <summary>同一個 IP 每分鐘可嘗試登入的次數</summary>
     [Range(1, 1000)]
     public int LoginPermitPerMinute { get; set; } = 10;
+
+    /// <summary>是否開放批次上傳。關閉時不顯示入口，直接輸入網址也會得到 404。使用者受過訓練後再開啟。</summary>
+    public bool BatchUploadEnabled { get; set; }
 }
 
 public sealed class FileStorageOptions

@@ -76,6 +76,7 @@ public sealed class ForumFactory : WebApplicationFactory<HomeController>, IAsync
         builder.UseSetting("ConnectionStrings:Default", $"Server={SqlServer};Database={_database};Integrated Security=True;Encrypt=True;TrustServerCertificate=True");
         builder.UseSetting("Site:PublicBaseUrl", "https://localhost");
         builder.UseSetting("Site:LoginPermitPerMinute", "1000");
+        builder.UseSetting("Site:BatchUploadEnabled", "true");
         builder.UseSetting("FileStorage:LegacyUploadPath", LegacyPath);
         builder.UseSetting("FileStorage:StoragePath", StoragePath);
         builder.UseSetting("FileStorage:MaxFileSizeMb", "1");

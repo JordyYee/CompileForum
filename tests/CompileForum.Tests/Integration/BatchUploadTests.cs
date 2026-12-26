@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using CompileForum.Web.Data.Entities;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
 namespace CompileForum.Tests.Integration;
@@ -10,6 +11,27 @@ namespace CompileForum.Tests.Integration;
 public sealed class BatchUploadTests(ForumFactory factory)
 {
     private TestData Data => factory.Data;
+
+    [Theory]
+    [InlineData("false", false)]
+    [InlineData("true", true)]
+    public async Task 功能開關_決定是否顯示入口與能否使用(string setting, bool enabled)
+    {
+        await using var site = factory.WithWebHostBuilder(b => b.UseSetting("Site:BatchUploadEnabled", setting));
+        var client = new ForumClient(site.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false }));
+        await client.LoginAsync("member-a", Data.Password);
+
+        // 發新主題的頁面同時有左側選單和主題名稱的說明文字
+        foreach (var url in new[] { $"/Topics?groupId={Data.GroupAId}", $"/Topics/Create?groupId={Data.GroupAId}" })
+        {
+            Assert.Equal(enabled, (await client.GetHtmlAsync(url)).Contains("批次上傳", StringComparison.Ordinal));
+        }
+
+        Assert.Equal(enabled ? HttpStatusCode.OK : HttpStatusCode.NotFound, (await client.GetAsync("/Batch")).StatusCode);
+        Assert.Equal(enabled ? HttpStatusCode.OK : HttpStatusCode.NotFound, (await client.GetAsync($"/Batch/Topics?groupId={Data.GroupAId}&q=T0310")).StatusCode);
+        var match = await client.PostJsonAsync("/Batch/Match", new { groupId = Data.GroupAId, fileNames = new[] { "a.docx" } });
+        Assert.Equal(enabled ? HttpStatusCode.OK : HttpStatusCode.NotFound, match.StatusCode);
+    }
 
     [Fact]
     public async Task 比對_各種檔名_回傳對應狀態()

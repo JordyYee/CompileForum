@@ -1,3 +1,5 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SiteOptions> Site
 @model TopicListPage
 @{
   ViewData["Title"] = Model.Group.Name;
@@ -14,7 +16,10 @@
   @if (Model.CanPost)
   {
     <div class="d-flex gap-2">
-      <a class="btn btn-outline-primary" asp-controller="Batch" asp-action="Index" asp-route-groupId="@Model.Group.Id"><i class="bi bi-files" aria-hidden="true"></i> 批次上傳</a>
+      @if (Site.Value.BatchUploadEnabled)
+      {
+        <a class="btn btn-outline-primary" asp-controller="Batch" asp-action="Index" asp-route-groupId="@Model.Group.Id"><i class="bi bi-files" aria-hidden="true"></i> 批次上傳</a>
+      }
       <a class="btn btn-primary" asp-action="Create" asp-route-groupId="@Model.Group.Id"><i class="bi bi-plus-lg" aria-hidden="true"></i> 發新主題</a>
     </div>
   }

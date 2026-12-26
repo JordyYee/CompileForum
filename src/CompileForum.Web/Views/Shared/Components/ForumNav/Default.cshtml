@@ -1,3 +1,5 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SiteOptions> Site
 @model UserAccess
 @{
   var controller = (string?)ViewContext.RouteData.Values["controller"];
@@ -7,9 +9,12 @@
   // 組別超過這個數量，清單就可能需要捲動，才顯示「展開」
   const int ExpandThreshold = 8;
 }
-<a class="nav-link @Active("Batch")" aria-current="@Current("Batch")" asp-controller="Batch" asp-action="Index" asp-route-groupId="@currentGroupId">
-  <i class="bi bi-files" aria-hidden="true"></i> 批次上傳
-</a>
+@if (Site.Value.BatchUploadEnabled)
+{
+  <a class="nav-link @Active("Batch")" aria-current="@Current("Batch")" asp-controller="Batch" asp-action="Index" asp-route-groupId="@currentGroupId">
+    <i class="bi bi-files" aria-hidden="true"></i> 批次上傳
+  </a>
+}
 
 <div class="sidebar-heading-row">
   <h2 class="sidebar-heading">組別討論區</h2>
