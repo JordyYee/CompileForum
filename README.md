@@ -153,7 +153,33 @@ dotnet run --project src/CompileForum.Migrator -- verify-files "--target=<新資
 | 單一檔案 50 MB、一次最多 50 個檔案 | 單一檔案 15 MB、一次最多 10 個檔案（發帖和批次上傳都是） | 使用者 2026-12-19 要求，避免占用主機流量。2020 年以後最大的附件約 10.7 MB，每帖最多 4 個 |
 | 刪除帖子只是不顯示 | 附件移到 `WaitToDelete`，滿 6 個月連同主題、帖子永久刪除，期間內管理員可以還原 | 使用者 2026-12-16 要求 |
 | 組別刪除 | 改為封存，可以取消 | 避免主題與檔案一起消失 |
-| — | 增加「稽核紀錄」資料表，記錄登入以外的重要操作 | SECURITY_BOUNDARY 的稽核要求 |
+| — | 增加「稽核紀錄」資料表，見第五節 | SECURITY_BOUNDARY 的稽核要求 |
 | — | 停權、復權、變更角色只有系統管理員可以做 | 規劃第 6 節沒有明確列出，採較嚴格的作法 |
 | — | 密碼暫時不限制最少字數 | 待與主管討論，正式上線前決定（EX-2026-003） |
 | — | 舊帖子中的 HTML 標籤以文字顯示 | 舊網站直接輸出 HTML，有資安風險 |
+
+## 五、稽核紀錄
+
+存放在 `AuditLogs` 資料表，每筆記錄操作者、時間、IP、動作、對象編號與結果。網站的資料庫帳號只能新增和查詢，不能修改或刪除。
+
+| 類別 | 動作代碼 |
+|---|---|
+| 登入與密碼 | `login.succeeded`、`login.failed`、`login.locked_out`、`logout`、`password.reset_requested`、`password.changed` |
+| 個資查詢 | `member.list_viewed`（看清單）、`member.searched`（搜尋）、`member.viewed`（看詳細資料或開啟編輯頁）、`email_list.exported` |
+| 成員與權限 | `profile.updated`、`member.created`、`member.updated`、`member.deleted`、`member.suspended`、`member.resumed`、`member.role_changed`、`member.notice_sent`、`group.*` |
+| 主題與帖子 | `topic.pinned`、`topic.deleted`、`topic.restored`、`topic.purged`、`post.deleted`、`post.restored`、`post.purged` |
+| 附件 | `file.downloaded`、`file.zip_downloaded`、`file.missing` |
+| 被拒絕的存取 | `access.denied` |
+
+- `access.denied` 包含「沒有權限」和「資料不存在」，網站對兩者都回應 404。偶爾出現可能只是舊書籤；同一個人短時間內大量出現才需要注意。
+- 搜尋的文字可能是姓名，因此不寫進紀錄，只記錄組別和符合的人數。
+- 續傳大檔案時，瀏覽器可能分段下載，同一次下載會有多筆 `file.downloaded`。
+- 一般瀏覽和搜尋主題不記錄。發帖、回覆與上傳的作者和時間存在帖子與附件資料中。
+
+查詢最近 100 筆：
+
+```sql
+SELECT TOP 100 a.OccurredAt, u.DisplayName, a.IpAddress, a.Action, a.TargetType, a.TargetId, a.Succeeded, a.Detail
+FROM AuditLogs a LEFT JOIN Users u ON u.Id = a.ActorId
+ORDER BY a.Id DESC;
+```

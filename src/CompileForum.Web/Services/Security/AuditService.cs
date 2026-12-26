@@ -10,6 +10,8 @@ public static class AuditActions
     public const string LoginSucceeded = "login.succeeded";
     public const string LoginFailed = "login.failed";
     public const string LoginLockedOut = "login.locked_out";
+    public const string Logout = "logout";
+    public const string AccessDenied = "access.denied";
     public const string PasswordResetRequested = "password.reset_requested";
     public const string PasswordChanged = "password.changed";
     public const string ProfileUpdated = "profile.updated";
@@ -23,6 +25,8 @@ public static class AuditActions
     public const string MemberCreated = "member.created";
     public const string MemberUpdated = "member.updated";
     public const string MemberViewed = "member.viewed";
+    public const string MemberListViewed = "member.list_viewed";
+    public const string MemberSearched = "member.searched";
     public const string MemberRemoved = "member.deleted";
     public const string MemberSuspended = "member.suspended";
     public const string MemberResumed = "member.resumed";
@@ -33,10 +37,12 @@ public static class AuditActions
     public const string GroupCreated = "group.created";
     public const string GroupUpdated = "group.updated";
     public const string EmailListExported = "email_list.exported";
+    public const string FileDownloaded = "file.downloaded";
+    public const string FileZipDownloaded = "file.zip_downloaded";
     public const string FileMissing = "file.missing";
 }
 
-/// <summary>寫入稽核紀錄（SEC-LOG-05）。Detail 只放編號與設定值，不放密碼、權杖、Email。</summary>
+/// <summary>寫入稽核紀錄（SEC-LOG-05）。Detail 只放編號與設定值，不放密碼、權杖、Email、搜尋的文字。</summary>
 public sealed class AuditService(AppDbContext db, IHttpContextAccessor http, TimeProvider clock)
 {
     /// <summary>加入目前的 DbContext，由呼叫端與業務資料一起儲存</summary>

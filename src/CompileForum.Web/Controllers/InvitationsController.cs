@@ -15,6 +15,7 @@ public sealed class InvitationsController(
     AppDbContext db,
     MemberQueries queries,
     MembershipService membership,
+    AuditService audit,
     IAccessService accessService) : ForumController(accessService)
 {
     /// <summary>一次寄出的通知信數量，避免超過郵件服務的每日上限</summary>
@@ -30,6 +31,7 @@ public sealed class InvitationsController(
         }
 
         var rows = await queries.ListUnregisteredAsync(access.IsAdmin ? null : scope, ct);
+        await audit.WriteAsync(AuditActions.MemberListViewed, detail: $"未報到成員，{rows.Count} 人");
         var pending = access.IsAdmin ? await membership.CountPendingPasswordAsync(ct) : 0;
         return View(new InvitationPage(rows, pending, access.IsAdmin));
     }

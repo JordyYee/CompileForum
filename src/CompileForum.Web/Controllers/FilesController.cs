@@ -37,6 +37,7 @@ public sealed class FilesController(
             return FileMissing();
         }
 
+        await audit.WriteAsync(AuditActions.FileDownloaded, nameof(Attachment), attachment.Id);
         return PhysicalFile(path, MediaTypeNames.Application.Octet, attachment.OriginalFileName, enableRangeProcessing: true);
     }
 
@@ -74,6 +75,7 @@ public sealed class FilesController(
             return FileMissing();
         }
 
+        await audit.WriteAsync(AuditActions.FileZipDownloaded, nameof(Post), post.Id, "附件 " + string.Join(',', files.Select(f => f.Attachment.Id)));
         var disposition = new ContentDispositionHeaderValue("attachment");
         disposition.SetHttpFileName(ToSafeFileName(topic.Subject) + ".zip");
         Response.Headers.ContentDisposition = disposition.ToString();

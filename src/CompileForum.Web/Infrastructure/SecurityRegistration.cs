@@ -68,7 +68,11 @@ public static class SecurityRegistration
             o.AccessDeniedPath = "/Account/AccessDenied";
             // 背景要求（上傳、批次比對）回傳狀態碼，不轉址到登入頁
             o.Events.OnRedirectToLogin = c => RedirectOrStatus(c.HttpContext, c.RedirectUri, StatusCodes.Status401Unauthorized);
-            o.Events.OnRedirectToAccessDenied = c => RedirectOrStatus(c.HttpContext, c.RedirectUri, StatusCodes.Status403Forbidden);
+            o.Events.OnRedirectToAccessDenied = async c =>
+            {
+                await AccessDeniedAuditFilter.WriteAsync(c.HttpContext);
+                await RedirectOrStatus(c.HttpContext, c.RedirectUri, StatusCodes.Status403Forbidden);
+            };
         });
         services.AddForumAuthorization();
         services.AddAntiforgery(o =>

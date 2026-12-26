@@ -56,6 +56,7 @@ public sealed class AccountService(
     {
         await signIn.SignOutAsync();
         recentPassword.Clear();
+        await audit.WriteAsync(AuditActions.Logout);
     }
 
     /// <summary>敏感操作前再次確認密碼，錯誤次數同樣計入鎖定</summary>

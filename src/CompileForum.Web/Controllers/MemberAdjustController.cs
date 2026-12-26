@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CompileForum.Web.Data.Configurations;
+using CompileForum.Web.Data.Entities;
 using CompileForum.Web.Infrastructure;
 using CompileForum.Web.Models;
 using CompileForum.Web.Services.Members;
@@ -12,6 +13,7 @@ namespace CompileForum.Web.Controllers;
 public sealed class MemberAdjustController(
     MemberQueries queries,
     MembershipService membership,
+    AuditService audit,
     IAccessService accessService) : ForumController(accessService)
 {
     [HttpGet]
@@ -97,6 +99,13 @@ public sealed class MemberAdjustController(
     private static GroupAccess? FindManageable(UserAccess access, int groupId) =>
         access.ManageableGroups.FirstOrDefault(g => g.Id == groupId);
 
-    private async Task<MemberAdjustPage> ToPageAsync(UserAccess access, GroupAccess group, AddMemberInput input, MemberSearch? search, CancellationToken ct) =>
-        new(access.ManageableGroups.ToList(), group, await queries.ListAllAsync(group, ct), input, search);
+    /// <summary>頁面會列出成員，每次顯示都留下稽核紀錄。搜尋的文字可能是姓名，不寫進紀錄。</summary>
+    private async Task<MemberAdjustPage> ToPageAsync(UserAccess access, GroupAccess group, AddMemberInput input, MemberSearch? search, CancellationToken ct)
+    {
+        var members = await queries.ListAllAsync(group, ct);
+        await audit.WriteAsync(
+            search is null ? AuditActions.MemberListViewed : AuditActions.MemberSearched,
+            nameof(Group), group.Id, search is null ? $"調整成員，{members.Count} 人" : $"調整成員，符合 {search.Matches.Count} 人");
+        return new MemberAdjustPage(access.ManageableGroups.ToList(), group, members, input, search);
+    }
 }

@@ -1,5 +1,6 @@
 using CompileForum.Web.Data;
 using CompileForum.Web.Infrastructure;
+using CompileForum.Web.Services.Security;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +12,11 @@ builder.Services.AddForumIdentity();
 builder.Services.AddForumDataProtection(builder.Configuration, builder.Environment);
 builder.Services.AddForumRateLimits(builder.Configuration.GetValue($"{SiteOptions.Section}:{nameof(SiteOptions.LoginPermitPerMinute)}", 10));
 builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(365));
-builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddControllersWithViews(o =>
+{
+    o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    o.Filters.Add<AccessDeniedAuditFilter>();
+});
 builder.Services.Configure<CookieTempDataProviderOptions>(o =>
 {
     o.Cookie.Name = "__Host-CompileForum.Temp";

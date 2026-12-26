@@ -31,6 +31,10 @@ public sealed class MembersController(
 
         q = Limit(q, MaxSearchLength);
         var rows = await queries.ListAsync(group, suspended, q, page, ct);
+        // 搜尋的文字可能是姓名，不寫進紀錄
+        await audit.WriteAsync(
+            string.IsNullOrEmpty(q) ? AuditActions.MemberListViewed : AuditActions.MemberSearched,
+            nameof(Group), group.Id, $"{(suspended ? "已停權，" : string.Empty)}第 {rows.Page} 頁，符合 {rows.TotalCount} 人");
         return View(new MemberListPage(groups, group, rows, q, suspended, access.IsAdmin, access.CanManageMembers(group)));
     }
 
@@ -51,8 +55,16 @@ public sealed class MembersController(
     }
 
     [HttpGet, Authorize(Policy = Policies.SystemAdmin), RequireRecentPassword]
-    public async Task<IActionResult> Edit(int id, CancellationToken ct) =>
-        await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct) is { } user ? View(MemberEditInput.From(user)) : NotFound();
+    public async Task<IActionResult> Edit(int id, CancellationToken ct)
+    {
+        if (await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct) is not { } user)
+        {
+            return NotFound();
+        }
+
+        await audit.WriteAsync(AuditActions.MemberViewed, nameof(AppUser), id, "開啟編輯頁");
+        return View(MemberEditInput.From(user));
+    }
 
     [HttpPost, Authorize(Policy = Policies.SystemAdmin), RequireRecentPassword]
     public async Task<IActionResult> Edit(MemberEditInput input, CancellationToken ct)
