@@ -94,7 +94,7 @@ public sealed class AccessControlTests(ForumFactory factory)
     [Theory]
     [InlineData("leader-a")]
     [InlineData("member-a")]
-    public async Task 已刪除項目_組長與組員_不能查看也不能還原(string userName)
+    public async Task 已刪除項目_組長與組員_不能查看_還原或永久刪除(string userName)
     {
         var client = await factory.SignInAsync(userName);
         var topicId = await factory.WithDbAsync(async db =>
@@ -110,10 +110,12 @@ public sealed class AccessControlTests(ForumFactory factory)
             await client.GetAsync("/Trash"),
             await client.PostFormAsync($"/Trash/RestoreTopic/{topicId}"),
             await client.PostFormAsync("/Trash/RestorePost/1"),
+            await client.PostFormAsync($"/Trash/PurgeTopic/{topicId}"),
+            await client.PostFormAsync("/Trash/PurgePost/1"),
         ];
 
         Assert.All(responses, r => Assert.Contains("AccessDenied", r.Headers.Location!.ToString(), StringComparison.Ordinal));
-        Assert.False(await factory.WithDbAsync(db => db.Topics.AnyAsync(t => t.Id == topicId)));
+        Assert.True(await factory.WithDbAsync(db => db.Topics.IgnoreQueryFilters().AnyAsync(t => t.Id == topicId && t.IsDeleted)));
         Assert.DoesNotContain("href=\"/Trash\"", await client.GetHtmlAsync($"/Topics?groupId={Data.GroupAId}"), StringComparison.Ordinal);
     }
 

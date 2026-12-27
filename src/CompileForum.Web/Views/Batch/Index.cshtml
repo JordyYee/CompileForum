@@ -9,7 +9,7 @@
 }
 <h1 class="h4">批次上傳</h1>
 <p class="text-secondary">選好組別後把整批檔案拖進來，系統會依檔名的經號和卷號找出主題。請檢查對應結果，再一次送出。</p>
-<div id="batch" data-max-size-mb="@options.MaxFileSizeMb" data-max-files="@options.MaxFilesPerSubmit" data-extensions="@accept"
+<div id="batch" data-max-size-mb="@options.MaxFileSizeMb" data-max-files="@options.MaxFilesPerSubmit" data-max-total-mb="@options.MaxTotalSizeMb" data-extensions="@accept"
      data-match-url="@Url.Action("Match")" data-topics-url="@Url.Action("Topics")" data-submit-url="@Url.Action("Submit")">
   <div class="card mb-3">
     <div class="card-body">
@@ -32,7 +32,7 @@
             選擇檔案<input type="file" multiple class="visually-hidden" accept="@accept" data-file-input aria-labelledby="batchFilesLabel">
           </label>
         </div>
-        <div class="form-text">一次最多 @options.MaxFilesPerSubmit 個，每個不超過 @options.MaxFileSizeMb MB。可接受 @string.Join(" ", options.AllowedExtensions)</div>
+        <div class="form-text">一次最多 @options.MaxFilesPerSubmit 個，每個不超過 @options.MaxFileSizeMb MB，合計不超過 @options.MaxTotalSizeMb MB。可接受 @string.Join(" ", options.AllowedExtensions)</div>
       </div>
       <div class="text-danger mt-2" role="alert" data-batch-error></div>
     </div>

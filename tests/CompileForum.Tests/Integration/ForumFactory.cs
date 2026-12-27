@@ -80,6 +80,7 @@ public sealed class ForumFactory : WebApplicationFactory<HomeController>, IAsync
         builder.UseSetting("FileStorage:LegacyUploadPath", LegacyPath);
         builder.UseSetting("FileStorage:StoragePath", StoragePath);
         builder.UseSetting("FileStorage:MaxFileSizeMb", "1");
+        builder.UseSetting("FileStorage:MaxTotalSizeMb", "3");
         builder.UseSetting("DataProtection:KeysPath", Path.Combine(_folder, "keys"));
         builder.UseSetting("Smtp:Host", "smtp.invalid");
         builder.UseSetting("Smtp:FromAddress", "noreply@example.com");

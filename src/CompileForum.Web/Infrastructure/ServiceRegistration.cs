@@ -16,6 +16,7 @@ public static class ServiceRegistration
         services.AddOptions<SiteOptions>().Bind(configuration.GetSection(SiteOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<FileStorageOptions>().Bind(configuration.GetSection(FileStorageOptions.Section)).ValidateDataAnnotations()
             .Validate(o => !IsInWebRoot(environment, o.StoragePath) && !IsInWebRoot(environment, o.LegacyUploadPath), "檔案資料夾不可以放在 wwwroot 之下（SEC-FILE-04）。")
+            .Validate(o => o.MaxTotalSizeMb >= o.MaxFileSizeMb, "FileStorage:MaxTotalSizeMb 不可以小於 MaxFileSizeMb。")
             .ValidateOnStart();
         services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.Section)).ValidateDataAnnotations()
             .Validate(o => environment.IsDevelopment() || (o.Host.Length > 0 && o.FromAddress.Length > 0), "正式環境必須設定 Smtp:Host 與 Smtp:FromAddress。")
@@ -51,8 +52,7 @@ public static class ServiceRegistration
         services.AddScoped<TopicQueries>();
         services.AddScoped<PostingService>();
         services.AddScoped<ModerationService>();
-        services.AddScoped<TrashCleanupService>();
-        services.AddHostedService<TrashCleaner>();
+        services.AddScoped<TrashPurgeService>();
         services.AddScoped<BatchUploadService>();
 
         services.AddScoped<MemberQueries>();

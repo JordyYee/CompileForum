@@ -47,6 +47,30 @@ public sealed class PostingTests(ForumFactory factory)
     }
 
     [Fact]
+    public async Task 發帖_附件合計剛好到上限可以送出_超過則不送出並保留已上傳的檔案()
+    {
+        // 測試環境：單檔 1 MB、合計 3 MB
+        var client = await factory.SignInAsync("member-a");
+        var ids = new List<int>();
+        for (var i = 1; i <= 3; i++)
+        {
+            ids.Add(await client.UploadOkAsync($"合計{i}.docx", 1024 * 1024));
+        }
+
+        var extra = await client.UploadOkAsync("多一個.docx");
+        (string, object?)[] files = [.. ids.Append(extra).Select(id => ("Input.AttachmentIds", (object?)id))];
+
+        var rejected = await client.PostFormAsync("/Topics/Create", [("Input.GroupId", Data.GroupAId), ("Input.Subject", "合計超過"), .. files]);
+        var html = await ReadHtmlAsync(rejected);
+        Assert.Contains("附件合計超過 3 MB", html, StringComparison.Ordinal);
+        Assert.Contains($"data-staged-id=\"{extra}\"", html, StringComparison.Ordinal);
+        Assert.False(await factory.WithDbAsync(db => db.Topics.AnyAsync(t => t.Subject == "合計超過")));
+
+        var topicId = await CreateTopicAsync(client, "合計剛好", [.. ids]);
+        Assert.Equal(3, await factory.WithDbAsync(db => db.Attachments.CountAsync(a => a.Post!.TopicId == topicId)));
+    }
+
+    [Fact]
     public async Task 發新主題_使用別人上傳的檔案_被拒絕()
     {
         var other = await factory.SignInAsync("leader-a");

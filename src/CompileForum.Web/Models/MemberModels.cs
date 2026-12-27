@@ -179,6 +179,6 @@ public sealed record GroupEditPage(GroupInput Input, IReadOnlyList<PersonOption>
 
 public sealed record PersonOption(int Id, string Label);
 
-public sealed record TrashPage(bool ShowPosts, PagedResult<DeletedTopicRow>? Topics, PagedResult<DeletedPostRow>? Posts, DateTime Now);
+public sealed record TrashPage(bool ShowPosts, PagedResult<DeletedTopicRow>? Topics, PagedResult<DeletedPostRow>? Posts);
 
 public sealed record GroupPickerModel(IReadOnlyList<GroupAccess> Groups, int SelectedId);

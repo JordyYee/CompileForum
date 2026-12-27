@@ -47,9 +47,12 @@ public sealed partial class ForumClient(HttpClient http)
         return await Http.SendAsync(request);
     }
 
-    public async Task<int> UploadOkAsync(string fileName)
+    /// <param name="size">檔案大小（位元組）；沒有指定時只有少量內容</param>
+    public async Task<int> UploadOkAsync(string fileName, int? size = null)
     {
-        var response = await UploadAsync(fileName, TestData.DocxContent(fileName));
+        var content = TestData.DocxContent(fileName);
+        Array.Resize(ref content, size ?? content.Length);
+        var response = await UploadAsync(fileName, content);
         var text = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == HttpStatusCode.OK, $"上傳 {fileName} 失敗：{text}");
         return JsonDocument.Parse(text).RootElement.GetProperty("id").GetInt32();

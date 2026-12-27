@@ -84,9 +84,14 @@ public sealed class AttachmentService(AppDbContext db, FileStorage storage, IOpt
             .Where(a => distinctIds.Contains(a.Id) && a.PostId == null && a.UploadedById == userId)
             .OrderBy(a => a.Id)
             .ToListAsync(ct);
-        return attachments.Count == distinctIds.Count
-            ? OperationResult.Success(attachments)
-            : OperationResult.Failure<List<Attachment>>("部分檔案已經送出或已逾時清除，請重新上傳。");
+        if (attachments.Count != distinctIds.Count)
+        {
+            return OperationResult.Failure<List<Attachment>>("部分檔案已經送出或已逾時清除，請重新上傳。");
+        }
+
+        return attachments.Sum(a => a.FileSize) > _options.MaxTotalSizeBytes
+            ? OperationResult.Failure<List<Attachment>>($"附件合計超過 {_options.MaxTotalSizeMb} MB，請移除部分檔案，或分次送出。")
+            : OperationResult.Success(attachments);
     }
 
     /// <summary>清除超過期限還沒送出的檔案</summary>

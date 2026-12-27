@@ -30,6 +30,7 @@
     }
 
     function buildRow(item, name, size, row) {
+      item.size = size;
       item.row = row || document.createElement('li');
       item.row.className = 'list-group-item d-flex flex-wrap align-items-center gap-2';
       var label = document.createElement('span');
@@ -86,16 +87,14 @@
     }
 
     function addFiles(files) {
-      showError();
-      var room = limits.maxFiles - items.length;
-      if (files.length > room) {
-        showError('一次最多 ' + limits.maxFiles + ' 個檔案，超過的 ' + (files.length - room) + ' 個沒有加入。');
-        files = files.slice(0, room);
-      }
+      var selection = UploadQueue.selectWithinLimits(files, items, limits);
+      showError(selection.message);
+      files = selection.files;
       files.forEach(function (file) {
         var item = { file: file };
         buildRow(item, file.name, file.size);
         var problem = UploadQueue.validate(file, limits);
+        item.invalid = Boolean(problem);
         if (problem) { setError(item, problem, false); } else { upload(item); }
       });
       if (files.length > 0) { Forum.markDirty(); }

@@ -11,7 +11,7 @@ public sealed record DeletedTopicRow(int Id, string Subject, string GroupName, s
 
 public sealed record DeletedPostRow(int Id, string Subject, string GroupName, string? Author, DateTime CreatedAt, string Excerpt, int AttachmentCount, bool TopicIsDeleted, string? DeletedBy, DateTime? DeletedAt);
 
-/// <summary>置頂、刪除與還原。刪除只做標記，附件移到 WaitToDelete，保留期滿才由 TrashCleanupService 永久刪除。呼叫端必須先確認權限。</summary>
+/// <summary>置頂、刪除與還原。刪除只做標記，附件移到 WaitToDelete，由管理員用 TrashPurgeService 永久刪除。呼叫端必須先確認權限。</summary>
 public sealed class ModerationService(AppDbContext db, FileStorage storage, AuditService audit, IAccessService accessService, TimeProvider clock)
 {
     private const int PageSize = 50;
@@ -166,7 +166,7 @@ public sealed class ModerationService(AppDbContext db, FileStorage storage, Audi
     private Task<List<Attachment>> FilesOfPostAsync(int postId) =>
         db.Attachments.AsNoTracking().Where(a => a.PostId == postId).ToListAsync(CancellationToken.None);
 
-    /// <summary>資料已經標記刪除，搬不動的檔案由 TrashCleanupService 稍後再搬，不影響刪除結果</summary>
+    /// <summary>資料已經標記刪除，搬不動的檔案留在原位，不影響刪除結果；還原與永久刪除時兩個位置都會處理</summary>
     private void MoveToTrash(List<Attachment> files) => files.ForEach(f => storage.MoveToTrash(f));
 
     /// <summary>全部移回原位才算成功，否則放回 WaitToDelete</summary>

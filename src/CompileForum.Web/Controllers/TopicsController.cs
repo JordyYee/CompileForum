@@ -137,7 +137,7 @@ public sealed class TopicsController(
         }
 
         await moderation.DeleteTopicAsync(topic, ct);
-        this.FlashSuccess($"已刪除主題「{topic.Subject}」。需要還原時，請在 {TrashRetention.Months} 個月內聯絡管理員。");
+        this.FlashSuccess($"已刪除主題「{topic.Subject}」。需要還原時，請聯絡管理員。");
         return RedirectToAction(nameof(Index), new { groupId = group.Id });
     }
 
@@ -151,7 +151,7 @@ public sealed class TopicsController(
             return NotFound();
         }
 
-        this.Flash(await moderation.DeletePostAsync(post, ct), $"已刪除帖子。需要還原時，請在 {TrashRetention.Months} 個月內聯絡管理員。");
+        this.Flash(await moderation.DeletePostAsync(post, ct), "已刪除帖子。需要還原時，請聯絡管理員。");
         return RedirectToAction(nameof(Details), new { id = post.TopicId });
     }
 

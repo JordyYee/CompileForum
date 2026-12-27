@@ -8,7 +8,7 @@ public sealed class ActiveMemberRequirement : IAuthorizationRequirement;
 /// <summary>系統管理員</summary>
 public sealed class SystemAdminRequirement : IAuthorizationRequirement;
 
-/// <summary>可以還原已刪除項目：系統管理員與總覽管理員</summary>
+/// <summary>可以還原與永久刪除「已刪除項目」：系統管理員與總覽管理員</summary>
 public sealed class RestoreRequirement : IAuthorizationRequirement;
 
 /// <summary>權限每次都從資料庫讀取，不放在登入 Cookie 裡，調整後立即生效</summary>

@@ -67,10 +67,36 @@
     return file.size > limits.maxSizeMb * 1048576 ? '檔案超過 ' + limits.maxSizeMb + ' MB。' : null;
   }
 
+  /**
+   * 依個數與合計大小決定哪些檔案可以加入，超過的不上傳，才不會占用主機。
+   * items 是已加入的檔案；invalid 的檔案必須移除才能送出，不計入合計。
+   */
+  function selectWithinLimits(files, items, limits) {
+    var messages = [];
+    var room = Math.max(0, limits.maxFiles - items.length);
+    if (files.length > room) {
+      messages.push('一次最多 ' + limits.maxFiles + ' 個檔案，超過的 ' + (files.length - room) + ' 個沒有加入。');
+      files = files.slice(0, room);
+    }
+    var total = items.reduce(function (sum, item) { return item.invalid ? sum : sum + item.size; }, 0);
+    var skipped = [];
+    var accepted = files.filter(function (file) {
+      if (validate(file, limits)) { return true; } // 加入清單並顯示原因，不會上傳
+      if (total + file.size > limits.maxTotalMb * 1048576) { skipped.push(file.name); return false; }
+      total += file.size;
+      return true;
+    });
+    if (skipped.length > 0) {
+      messages.push('附件合計不可超過 ' + limits.maxTotalMb + ' MB，以下檔案沒有加入，請分次送出：' + skipped.join('、'));
+    }
+    return { files: accepted, message: messages.join(' ') };
+  }
+
   function readLimits(element) {
     return {
       maxSizeMb: Number(element.dataset.maxSizeMb),
       maxFiles: Number(element.dataset.maxFiles),
+      maxTotalMb: Number(element.dataset.maxTotalMb),
       extensions: element.dataset.extensions.split(',')
     };
   }
@@ -95,5 +121,5 @@
     });
   }
 
-  window.UploadQueue = { create: createQueue, removeUploaded: removeUploaded, validate: validate, readLimits: readLimits, bindDropZone: bindDropZone };
+  window.UploadQueue = { create: createQueue, removeUploaded: removeUploaded, validate: validate, selectWithinLimits: selectWithinLimits, readLimits: readLimits, bindDropZone: bindDropZone };
 })();

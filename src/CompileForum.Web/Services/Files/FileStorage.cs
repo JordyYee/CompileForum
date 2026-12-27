@@ -24,7 +24,7 @@ public sealed class FileStorage(IOptions<FileStorageOptions> options, TimeProvid
     private static readonly SemaphoreSlim IndexLock = new(1, 1);
     private readonly FileStorageOptions _options = options.Value;
 
-    /// <summary>刪除、還原與到期清除不可同時搬動檔案</summary>
+    /// <summary>刪除、還原與永久刪除不可同時搬動檔案</summary>
     public SemaphoreSlim TrashLock { get; } = new(1, 1);
 
     public async Task<string> SaveAsync(Stream content, string extension, CancellationToken ct)
@@ -79,7 +79,7 @@ public sealed class FileStorage(IOptions<FileStorageOptions> options, TimeProvid
     /// <summary>還原帖子前，把附件移回原本的位置。回傳值同 MoveToTrash。</summary>
     public bool MoveBack(Attachment attachment) => Move(attachment, TrashPath(attachment), FilePath(attachment));
 
-    /// <summary>保留期滿，永久刪除附件。只能用在已刪除的帖子。</summary>
+    /// <summary>從硬碟永久刪除附件，WaitToDelete 和原本的位置都會檢查。只能用在已刪除的帖子。</summary>
     public bool DeletePermanently(Attachment attachment)
     {
         try
@@ -88,6 +88,8 @@ public sealed class FileStorage(IOptions<FileStorageOptions> options, TimeProvid
             {
                 if (path is not null && File.Exists(path))
                 {
+                    // 舊檔案可能帶有「唯讀」屬性，不先取消會無法刪除
+                    File.SetAttributes(path, FileAttributes.Normal);
                     File.Delete(path);
                 }
             }

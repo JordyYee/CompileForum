@@ -40,11 +40,17 @@ public sealed class FileStorageOptions
     [Range(1, 500)]
     public int MaxFilesPerSubmit { get; set; } = 10;
 
+    /// <summary>一次送出的附件合計大小上限（一則帖子或一次批次上傳），避免多人同時上傳時主機負擔太大</summary>
+    [Range(1, 10240)]
+    public int MaxTotalSizeMb { get; set; } = 50;
+
     /// <summary>允許的副檔名。只能是系統認得檔頭的格式，見 FileTypeValidator。</summary>
     [MinLength(1)]
     public string[] AllowedExtensions { get; set; } = [];
 
     public long MaxFileSizeBytes => MaxFileSizeMb * 1024L * 1024L;
+
+    public long MaxTotalSizeBytes => MaxTotalSizeMb * 1024L * 1024L;
 }
 
 public sealed class SmtpOptions

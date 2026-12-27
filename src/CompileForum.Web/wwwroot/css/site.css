@@ -104,10 +104,6 @@
 .badge.text-bg-info { background: #e0e7f0 !important; color: #2f4765 !important; }
 .badge.text-bg-secondary { background: #e3e6e1 !important; color: #47504b !important; }
 .badge-pinned { background: #f1e4d3; color: #70431a; }
-.badge-expiring { background: #b02a37; color: #fff; }
-/* 已刪除項目：快要永久刪除 */
-.trash-expiring { --bs-table-bg: #fbe4e6; }
-.trash-expiring > td:first-child { box-shadow: inset 4px 0 0 #b02a37; }
 .dev-notice { margin: 0 0 1rem; padding: .35rem .75rem; background: #fbebc2; border-radius: 6px; color: #684700; font-size: .85rem; }
 
 

@@ -48,7 +48,7 @@ alter role db_datawriter add member [NT AUTHORITY\NETWORK SERVICE];
 -- 稽核紀錄只能新增與查看，網站本身不能修改或刪除
 deny update, delete on dbo.AuditLogs to [NT AUTHORITY\NETWORK SERVICE];
 
--- 組別只會封存，不會真的刪掉。主題、帖子、附件在刪除滿 6 個月後由網站永久刪除，所以需要刪除權限
+-- 組別只會封存，不會真的刪掉。主題、帖子、附件可以由管理員在「已刪除項目」永久刪除，所以需要刪除權限
 -- （Users 只會刪除還沒報到的邀請）
 deny delete on dbo.Groups to [NT AUTHORITY\NETWORK SERVICE];
 deny insert, update, delete on dbo.__EFMigrationsHistory to [NT AUTHORITY\NETWORK SERVICE];

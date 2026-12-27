@@ -113,14 +113,11 @@
       groupSelect.focus();
       return;
     }
-    var room = limits.maxFiles - items.length;
-    if (files.length > room) {
-      showError('一次最多 ' + limits.maxFiles + ' 個檔案，超過的 ' + (files.length - room) + ' 個沒有加入。');
-      files = files.slice(0, room);
-    }
-    var added = files.map(function (file) {
+    var selection = UploadQueue.selectWithinLimits(files, items, limits);
+    showError(selection.message);
+    var added = selection.files.map(function (file) {
       var row = rowTemplate.content.firstElementChild.cloneNode(true);
-      var item = { file: file, row: row, candidates: [], matching: true };
+      var item = { file: file, size: file.size, row: row, candidates: [], matching: true };
       row.querySelector('[data-cell="name"]').textContent = file.name;
       row.querySelector('[data-cell="size"]').textContent = Forum.formatSize(file.size);
       row.querySelector('[data-action="edit"]').addEventListener('click', function () { openTarget(item); });
@@ -131,6 +128,7 @@
       rowsElement.append(row);
       items.push(item);
       var problem = UploadQueue.validate(file, limits);
+      item.invalid = Boolean(problem);
       if (problem) {
         item.upload = 'error';
         item.canRetry = false;
