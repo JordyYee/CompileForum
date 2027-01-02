@@ -57,7 +57,7 @@ public sealed class MemberAdminService(AppDbContext db, UserManager<AppUser> use
         var leading = await db.Groups.Where(g => !g.IsArchived && (g.LeaderId == userId || g.DeputyLeaderId == userId)).Select(g => g.Name).ToListAsync(ct);
         if (leading.Count > 0)
         {
-            return OperationResult.Failure($"這位成員是「{string.Join("」「", leading.Take(3))}」的組長，請先到組別管理更換組長。");
+            return OperationResult.Failure($"這位成員是「{string.Join("」「", leading.Take(3))}」的組長，請先在「組長職務」解除，或到組別管理更換組長。");
         }
 
         user.IsSuspended = true;

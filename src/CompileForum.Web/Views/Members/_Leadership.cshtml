@@ -1,0 +1,53 @@
+@model MemberLeadershipPanel
+@{
+  var leading = Model.Leading.ToList();
+}
+<div class="card">
+  <div class="card-body">
+    <h2 class="h6">組長職務</h2>
+    <p class="text-secondary small">組長只管理指定的組別，一個人可以擔任多個組別的組長。能不能增減成員、刪除帖子，由「組別管理」中各組的設定決定。</p>
+    @if (leading.Count == 0)
+    {
+      <p>目前沒有擔任組長。</p>
+    }
+    else
+    {
+      <ul class="list-group leading-groups mb-3" aria-label="擔任組長的組別">
+        @foreach (var group in leading)
+        {
+          var position = MemberOptions.PositionName(group.LeaderId == Model.UserId ? LeaderPosition.Leader : LeaderPosition.Deputy);
+          <li class="list-group-item d-flex align-items-center gap-2">
+            <span class="flex-grow-1 text-break">@group.Name</span>
+            <span class="badge text-bg-light border">@position</span>
+            <form asp-action="RemoveLeader" asp-route-id="@Model.UserId" method="post" data-confirm="解除組長職務" data-confirm-message="「@Model.UserName」將不再是「@group.Name」的@(position)，但仍然是組員。" data-confirm-button="解除職務">
+              <input type="hidden" name="groupId" value="@group.Id">
+              <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="解除 @group.Name 的@(position)">解除</button>
+            </form>
+          </li>
+        }
+      </ul>
+    }
+    <form asp-action="AssignLeader" asp-route-id="@Model.UserId" method="post" class="row g-2 align-items-end" data-confirm="指定組長" data-confirm-message="「@Model.UserName」將成為選擇的組別的正或副組長，並自動加入該組。原本擔任這個職務的人會被取代，但仍然是組員。" data-confirm-button="確定指定">
+      <div class="col-md-7">
+        <label for="leaderGroup" class="form-label">組別</label>
+        <select id="leaderGroup" name="groupId" class="form-select" required>
+          <option value="">請選擇組別</option>
+          @foreach (var group in Model.ActiveGroups)
+          {
+            <option value="@group.Id">@group.Name（組長：@(group.Leader ?? "無")，副組長：@(group.DeputyLeader ?? "無")）</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="leaderPosition" class="form-label">職務</label>
+        <select id="leaderPosition" name="position" class="form-select">
+          @foreach (var position in Enum.GetValues<LeaderPosition>())
+          {
+            <option value="@position">@MemberOptions.PositionName(position)</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100">指定</button></div>
+    </form>
+  </div>
+</div>

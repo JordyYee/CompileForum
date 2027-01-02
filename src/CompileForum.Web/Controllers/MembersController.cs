@@ -15,6 +15,7 @@ public sealed class MembersController(
     AppDbContext db,
     MemberQueries queries,
     MemberAdminService members,
+    GroupAdminService groupAdmin,
     AuditService audit,
     IAccessService accessService) : ForumController(accessService)
 {
@@ -51,7 +52,8 @@ public sealed class MembersController(
         await audit.WriteAsync(AuditActions.MemberViewed, nameof(AppUser), id);
         var visible = access.Groups.Select(g => g.Id).ToHashSet();
         var groups = user.Memberships.Where(m => visible.Contains(m.GroupId)).Select(m => m.Group!.Name).Order(GroupNameComparer.Instance).ToList();
-        return View(new MemberDetailsPage(user, groups, access.IsAdmin, id == access.UserId));
+        var leadership = access.IsAdmin && !user.IsSuspended ? new MemberLeadershipPanel(id, user.DisplayName, await groupAdmin.ListLeadersAsync(ct)) : null;
+        return View(new MemberDetailsPage(user, groups, access.IsAdmin, id == access.UserId, leadership));
     }
 
     [HttpGet, Authorize(Policy = Policies.SystemAdmin), RequireRecentPassword]
@@ -109,6 +111,29 @@ public sealed class MembersController(
 
         var access = await GetAccessAsync(ct);
         this.Flash(await members.ChangeRoleAsync(id, role, access.UserId, ct), $"角色已改為「{MemberOptions.RoleName(role)}」。");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>指定為某個組別的正、副組長。組長跟著組別，不是系統角色。</summary>
+    [HttpPost, Authorize(Policy = Policies.SystemAdmin), RequireRecentPassword]
+    public async Task<IActionResult> AssignLeader(int id, int groupId, LeaderPosition? position, CancellationToken ct)
+    {
+        // 沒有傳入或不存在的職務會是 null，不可以當成預設的「組長」
+        if (position is not { } selected)
+        {
+            return BadRequest();
+        }
+
+        var result = await groupAdmin.AssignLeaderAsync(groupId, id, selected, ct);
+        this.Flash(result, result.Succeeded ? $"已指定為「{result.Value}」的{MemberOptions.PositionName(selected)}。" : string.Empty);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, Authorize(Policy = Policies.SystemAdmin), RequireRecentPassword]
+    public async Task<IActionResult> RemoveLeader(int id, int groupId, CancellationToken ct)
+    {
+        var result = await groupAdmin.RemoveLeaderAsync(groupId, id, ct);
+        this.Flash(result, result.Succeeded ? $"已解除「{result.Value}」的組長職務，仍然是組員。" : string.Empty);
         return RedirectToAction(nameof(Details), new { id });
     }
 }

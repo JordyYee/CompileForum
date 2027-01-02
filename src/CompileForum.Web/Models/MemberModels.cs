@@ -24,6 +24,8 @@ public static class MemberOptions
     public static IReadOnlyList<string> WithCurrent(IReadOnlyList<string> options, string? current) =>
         string.IsNullOrWhiteSpace(current) || options.Contains(current) ? options : [.. options, current];
 
+    public static string PositionName(LeaderPosition position) => position == LeaderPosition.Leader ? "組長" : "副組長";
+
     public static string RoleName(SystemRole role) => role switch
     {
         SystemRole.Admin => "系統管理員",
@@ -100,7 +102,13 @@ public sealed record ProfilePage(ProfileInput Input, string Name, string? UserNa
 
 public sealed record MemberListPage(IReadOnlyList<GroupAccess> Groups, GroupAccess Group, PagedResult<MemberRow> Members, string? Search, bool Suspended, bool IsAdmin, bool CanAdjust);
 
-public sealed record MemberDetailsPage(AppUser User, IReadOnlyList<string> Groups, bool IsAdmin, bool IsSelf);
+public sealed record MemberDetailsPage(AppUser User, IReadOnlyList<string> Groups, bool IsAdmin, bool IsSelf, MemberLeadershipPanel? Leadership);
+
+/// <summary>成員資料頁的「組長職務」，只有系統管理員看得到</summary>
+public sealed record MemberLeadershipPanel(int UserId, string UserName, IReadOnlyList<GroupLeaders> ActiveGroups)
+{
+    public IEnumerable<GroupLeaders> Leading => ActiveGroups.Where(g => g.LeaderId == UserId || g.DeputyLeaderId == UserId);
+}
 
 /// <summary>加入成員的第一步：先找出是不是已經有這個人</summary>
 public sealed class FindMemberInput
