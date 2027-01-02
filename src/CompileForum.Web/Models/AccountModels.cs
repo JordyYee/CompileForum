@@ -40,7 +40,7 @@ public sealed class ForgotPasswordInput : IValidatableObject
 public abstract class NewPasswordInput
 {
     [Display(Name = "新密碼"), Required(ErrorMessage = "請輸入新密碼。"), DataType(DataType.Password)]
-    [StringLength(PasswordRules.MaxLength, MinimumLength = PasswordRules.MinLength, ErrorMessage = "密碼長度需為 {2} 到 {1} 個字。")]
+    [StringLength(PasswordRules.MaxLength, ErrorMessage = "密碼最多 {1} 個字。"), StrongPassword]
     public string Password { get; set; } = string.Empty;
 
     [Display(Name = "再輸入一次新密碼"), Required(ErrorMessage = "請再輸入一次新密碼。"), DataType(DataType.Password)]

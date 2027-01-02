@@ -147,6 +147,12 @@
     });
   }
 
+  /* 登入時的密碼太簡單，伺服器才會輸出這個視窗 */
+  function initWeakPassword() {
+    var element = document.getElementById('weakPasswordModal');
+    if (element) { new bootstrap.Modal(element).show(); }
+  }
+
   window.Forum = {
     markDirty: function () { dirty = true; },
     markClean: function () { dirty = false; },
@@ -165,4 +171,5 @@
   initGroupExpand();
   initCopy();
   initAutoSubmit();
+  initWeakPassword();
 })();

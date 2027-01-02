@@ -16,24 +16,30 @@ public sealed partial class AccountTests(ForumFactory factory)
     private TestData Data => factory.Data;
 
     [Fact]
-    public async Task 登入_連續錯誤五次_正確密碼也暫時不能登入且訊息相同()
+    public async Task 登入_連續錯誤三次_正確密碼也暫停30分鐘且訊息相同()
     {
         await AddUserAsync("lock-test");
         var client = factory.CreateForumClient();
         var wrong = string.Empty;
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 3; i++)
         {
+            Assert.Null(await LockoutEndAsync("lock-test"));
             wrong = await ReadErrorAsync(await client.LoginAsync("lock-test", WrongPassword));
         }
 
+        var minutes = (await LockoutEndAsync("lock-test") - DateTimeOffset.UtcNow)!.Value.TotalMinutes;
+        Assert.InRange(minutes, 28, 30);
+        Assert.Contains("連續輸入錯誤 3 次，帳號會暫停登入 30 分鐘", wrong, StringComparison.Ordinal);
         var locked = await client.LoginAsync("lock-test", Data.Password);
         var unknown = await client.LoginAsync("no-such-user", WrongPassword);
 
         Assert.Equal(HttpStatusCode.OK, locked.StatusCode);
-        Assert.NotEmpty(wrong);
         Assert.Equal(wrong, await ReadErrorAsync(locked));
         Assert.Equal(wrong, await ReadErrorAsync(unknown));
     }
+
+    private Task<DateTimeOffset?> LockoutEndAsync(string userName) =>
+        factory.WithDbAsync(db => db.Users.Where(u => u.UserName == userName).Select(u => u.LockoutEnd).SingleAsync());
 
     [Fact]
     public async Task 登入_外部返回網址_不會被導向其他網站()
@@ -84,20 +90,22 @@ public sealed partial class AccountTests(ForumFactory factory)
     }
 
     [Fact]
-    public async Task 設定密碼_目前不限最少字數_短密碼可以登入_超過上限被拒絕()
+    public async Task 設定密碼_不符合規則或超過上限被拒絕_符合規則可以登入()
     {
-        // 密碼字數待主管討論（EX-2026-003）；決定後請一併修改這個測試
         await AddUserAsync("short-test");
         var client = factory.CreateForumClient();
         await client.PostFormAsync("/Account/ForgotPassword", ("UserName", "short-test"));
         var link = await LinkFromMailAsync("short-test@example.com");
 
-        var tooLong = await SetPasswordAsync(client, link, new string('a', 129));
-        var ok = await SetPasswordAsync(client, link, "111");
+        var tooLong = await SetPasswordAsync(client, link, new string('a', 128) + "-");
+        var weak = await SetPasswordAsync(client, link, "sutra2027");
+        var ok = await SetPasswordAsync(client, link, "sutra-27");
 
         Assert.Equal(HttpStatusCode.OK, tooLong.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, weak.StatusCode);
+        Assert.Contains("密碼至少要 8 個字", WebUtility.HtmlDecode(await weak.Content.ReadAsStringAsync()), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await client.LoginAsync("short-test", "111")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.LoginAsync("short-test", "sutra-27")).StatusCode);
     }
 
     [Fact]

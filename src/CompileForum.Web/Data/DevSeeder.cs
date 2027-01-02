@@ -45,8 +45,8 @@ public static class DevSeeder
         {
             if (!await users.CheckPasswordAsync(existing, password))
             {
-                await users.RemovePasswordAsync(existing);
-                await users.AddPasswordAsync(existing, password);
+                existing.PasswordHash = users.PasswordHasher.HashPassword(existing, password);
+                await users.UpdateSecurityStampAsync(existing);
             }
 
             return existing;
@@ -61,7 +61,9 @@ public static class DevSeeder
             IsRegistered = true,
             CreatedAt = DateTime.Now,
         };
-        var result = await users.CreateAsync(user, password);
+        // 直接產生雜湊值，不檢查密碼規則：可以用簡單的密碼測試登入後的提醒
+        user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+        var result = await users.CreateAsync(user);
         return result.Succeeded
             ? user
             : throw new InvalidOperationException("無法建立開發帳號：" + string.Join("、", result.Errors.Select(e => e.Code)));

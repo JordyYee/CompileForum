@@ -195,9 +195,9 @@ public sealed class AccountService(
 
     private static string Describe(IdentityResult result) => string.Join(" ", result.Errors.Select(e => e.Code switch
     {
-        nameof(IdentityErrorDescriber.PasswordTooShort) => $"密碼至少要 {PasswordRules.MinLength} 個字。",
+        nameof(IdentityErrorDescriber.PasswordTooShort) or nameof(PasswordRuleValidator) => PasswordRules.ErrorText,
         nameof(IdentityErrorDescriber.DuplicateUserName) => "這個帳號已經有人使用，請換一個。",
         nameof(IdentityErrorDescriber.InvalidUserName) => "帳號格式不正確。",
         _ => "無法儲存，請再試一次。",
-    }));
+    }).Distinct());
 }

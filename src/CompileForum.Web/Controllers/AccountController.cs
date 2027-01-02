@@ -35,10 +35,17 @@ public sealed class AccountController(AccountService accounts, UserManager<AppUs
 
         if (await accounts.SignInAsync(input.UserName, input.Password))
         {
+            // 只有登入當下知道密碼的內容，資料庫只有無法還原的雜湊值。不寫入資料庫或紀錄，避免留下誰的密碼太弱
+            TempData.Remove(ControllerExtensions.WeakPasswordKey);
+            if (!PasswordRules.IsStrong(input.Password))
+            {
+                TempData[ControllerExtensions.WeakPasswordKey] = true;
+            }
+
             return RedirectToLocal(input.ReturnUrl);
         }
 
-        ModelState.AddModelError(string.Empty, "帳號或密碼不正確。連續輸入錯誤 5 次，帳號會暫停登入 15 分鐘。");
+        ModelState.AddModelError(string.Empty, $"帳號或密碼不正確。連續輸入錯誤 {LockoutRules.MaxFailures} 次，帳號會暫停登入 {LockoutRules.Minutes} 分鐘。");
         return View(input);
     }
 

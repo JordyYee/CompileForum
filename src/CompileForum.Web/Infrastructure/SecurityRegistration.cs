@@ -17,17 +17,6 @@ public static class RateLimits
     public const string Upload = "upload";
 }
 
-/// <summary>
-/// 密碼規則。目前不限制最少字數與字元種類，等主管討論後再決定，見 SECURITY_BOUNDARY.md 的 EX-2026-003。
-/// 要恢復限制時改 MinLength 與 HelpText 即可，頁面與伺服器檢查會一起生效。
-/// </summary>
-public static class PasswordRules
-{
-    public const string HelpText = "可以用一句好記的話。請不要使用其他網站的密碼。";
-    public const int MinLength = 1;
-    public const int MaxLength = 128;
-}
-
 /// <summary>登入、Cookie、速率限制等安全相關的註冊，集中在一處方便審查</summary>
 public static class SecurityRegistration
 {
@@ -36,20 +25,21 @@ public static class SecurityRegistration
         services.AddIdentityCore<AppUser>(o =>
             {
                 o.Password.RequiredLength = PasswordRules.MinLength;
-                // 不強迫混合大小寫與符號，方便年長的成員使用
+                // 不用內建的字元種類檢查，因為它不認得中文；由 PasswordRuleValidator 檢查
                 o.Password.RequireDigit = false;
                 o.Password.RequireLowercase = false;
                 o.Password.RequireUppercase = false;
                 o.Password.RequireNonAlphanumeric = false;
                 o.Password.RequiredUniqueChars = 1;
-                o.Lockout.MaxFailedAccessAttempts = 5;
-                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                o.Lockout.MaxFailedAccessAttempts = LockoutRules.MaxFailures;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(LockoutRules.Minutes);
                 o.Lockout.AllowedForNewUsers = true;
                 o.User.AllowedUserNameCharacters = string.Empty; // 舊帳號包含中文與空白
                 o.User.RequireUniqueEmail = false;               // 有成員共用信箱
             })
             .AddEntityFrameworkStores<AppDbContext>()
             .AddSignInManager()
+            .AddPasswordValidator<PasswordRuleValidator>()
             .AddDefaultTokenProviders()
             .AddTokenProvider<InviteTokenProvider>(InviteTokenProvider.ProviderName);
         services.Configure<InviteTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromDays(InviteTokenProvider.ValidDays));
