@@ -13,8 +13,16 @@ public sealed class AccountController(AccountService accounts, UserManager<AppUs
 {
     // 匿名：登入頁本身
     [HttpGet, AllowAnonymous]
-    public IActionResult Login(string? returnUrl) =>
-        User.Identity?.IsAuthenticated == true ? RedirectToLocal(returnUrl) : View(new LoginInput { ReturnUrl = returnUrl });
+    public IActionResult Login(string? returnUrl, bool idle)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToLocal(returnUrl);
+        }
+
+        ViewData["Idle"] = idle;
+        return View(new LoginInput { ReturnUrl = returnUrl });
+    }
 
     // 匿名：登入。有 IP 速率限制與帳號鎖定。
     [HttpPost, AllowAnonymous, EnableRateLimiting(RateLimits.Login)]
@@ -35,11 +43,15 @@ public sealed class AccountController(AccountService accounts, UserManager<AppUs
     }
 
     [HttpPost]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout(bool idle)
     {
-        await accounts.SignOutAsync();
+        await accounts.SignOutAsync(idle);
         return RedirectToAction(nameof(Login));
     }
+
+    /// <summary>正在打字、還沒有送出時由 idle.js 呼叫，讓登入時間延長。不做其他事。</summary>
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult KeepAlive() => NoContent();
 
     // 匿名：忘記密碼的人還不能登入
     [HttpGet, AllowAnonymous]

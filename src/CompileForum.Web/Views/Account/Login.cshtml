@@ -1,3 +1,5 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SiteOptions> Site
 @model LoginInput
 @{
   ViewData["Title"] = "登入";
@@ -5,6 +7,10 @@
 <div class="card public-card">
   <div class="card-body p-4">
     <h1 class="h4 mb-4">登入</h1>
+    @if (ViewData["Idle"] is true)
+    {
+      <div class="alert alert-info" role="status">因為超過 @(Site.Value.IdleLogoutText)沒有操作，已自動登出。請重新登入。</div>
+    }
     <form asp-action="Login" method="post">
       <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
       <input type="hidden" asp-for="ReturnUrl">

@@ -52,11 +52,12 @@ public sealed class AccountService(
         return true;
     }
 
-    public async Task SignOutAsync()
+    /// <param name="idle">是否因為太久沒有操作，由網頁自動登出</param>
+    public async Task SignOutAsync(bool idle)
     {
         await signIn.SignOutAsync();
         recentPassword.Clear();
-        await audit.WriteAsync(AuditActions.Logout);
+        await audit.WriteAsync(AuditActions.Logout, detail: idle ? "閒置自動登出" : null);
     }
 
     /// <summary>敏感操作前再次確認密碼，錯誤次數同樣計入鎖定</summary>

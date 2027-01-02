@@ -27,6 +27,7 @@
       var data = new FormData();
       data.append('file', job.file);
       xhr.upload.addEventListener('progress', function (event) {
+        Forum.keepActive(); // 上傳中不算閒置
         if (event.lengthComputable) { job.onProgress(Math.round(event.loaded / event.total * 100)); }
       });
       xhr.addEventListener('load', function () {

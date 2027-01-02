@@ -17,6 +17,18 @@ public sealed class SiteOptions
     [Range(1, 1000)]
     public int LoginPermitPerMinute { get; set; } = 10;
 
+    /// <summary>幾分鐘沒有操作就自動登出。登出前 5 分鐘會先提醒。</summary>
+    [Range(10, 1440)]
+    public int IdleLogoutMinutes { get; set; } = 120;
+
+    /// <summary>
+    /// 登入 Cookie 的有效時間，比閒置時間多 15 分鐘。網頁準時登出，Cookie 只在網頁已關閉時把關。
+    /// 多出的時間是因為 Cookie 不會在每次操作時都延長，不能讓還在使用的人先過期。
+    /// </summary>
+    public TimeSpan LoginLifetime => TimeSpan.FromMinutes(IdleLogoutMinutes + 15);
+
+    public string IdleLogoutText => IdleLogoutMinutes % 60 == 0 ? $"{IdleLogoutMinutes / 60} 小時" : $"{IdleLogoutMinutes} 分鐘";
+
     /// <summary>是否開放批次上傳。關閉時不顯示入口，直接輸入網址也會得到 404。使用者受過訓練後再開啟。</summary>
     public bool BatchUploadEnabled { get; set; }
 }

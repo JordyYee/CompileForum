@@ -3,8 +3,10 @@ using System.Threading.RateLimiting;
 using CompileForum.Web.Data;
 using CompileForum.Web.Data.Entities;
 using CompileForum.Web.Services.Security;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 namespace CompileForum.Web.Infrastructure;
 
@@ -61,7 +63,7 @@ public static class SecurityRegistration
             o.Cookie.HttpOnly = true;
             o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             o.Cookie.SameSite = SameSiteMode.Lax;
-            o.ExpireTimeSpan = TimeSpan.FromHours(8);
+            // 不要改成每次操作都延長：ValidationInterval 從上次延長時起算，太常延長會讓停權、改密碼的檢查不再執行
             o.SlidingExpiration = true;
             o.LoginPath = "/Account/Login";
             o.LogoutPath = "/Account/Logout";
@@ -74,6 +76,8 @@ public static class SecurityRegistration
                 await RedirectOrStatus(c.HttpContext, c.RedirectUri, StatusCodes.Status403Forbidden);
             };
         });
+        services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
+            .Configure<IOptions<SiteOptions>>((o, site) => o.ExpireTimeSpan = site.Value.LoginLifetime);
         services.AddForumAuthorization();
         services.AddAntiforgery(o =>
         {

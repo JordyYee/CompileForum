@@ -1,0 +1,12 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SiteOptions> Site
+@* 太久沒有操作時，登出前 5 分鐘顯示，由 idle.js 控制。不用淡入動畫，動畫進行中 Bootstrap 會忽略關閉。 *@
+<div class="modal" id="idleModal" tabindex="-1" role="alertdialog" aria-labelledby="idleTitle" aria-describedby="idleMessage" aria-hidden="true" data-idle-minutes="@Site.Value.IdleLogoutMinutes">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="idleTitle">即將自動登出</h2></div>
+      <div class="modal-body" id="idleMessage">您已經一段時間沒有操作，將在 <strong data-idle-deadline></strong> 自動登出。還沒有送出的內容不會保留。</div>
+      <div class="modal-footer"><button type="button" class="btn btn-primary" id="idleContinue">繼續使用</button></div>
+    </div>
+  </div>
+</div>
